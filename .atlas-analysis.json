@@ -1,0 +1,156 @@
+{
+  "projectType": "saas",
+  "projectName": "Deltalytix",
+  "projectDescription": "Open-source trading analytics platform with AI-powered insights, multi-broker integration, and advanced performance tracking for professional traders.",
+  "theme": "aspen",
+  "primaryColor": "#3b82f6",
+  "lightColor": "#60a5fa",
+  "darkColor": "#2563eb",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/dashboard",
+              "features/analytics",
+              "features/trade-journal",
+              "features/ai-insights",
+              "features/teams"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment",
+              "configuration/database",
+              "configuration/authentication",
+              "configuration/subscriptions"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/broker-sync",
+              "guides/data-import",
+              "guides/custom-widgets",
+              "guides/internationalization"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Integrations",
+        "groups": [
+          {
+            "group": "Broker Integrations",
+            "pages": [
+              "integrations/overview",
+              "integrations/tradovate",
+              "integrations/rithmic",
+              "integrations/interactive-brokers",
+              "integrations/csv-import"
+            ]
+          },
+          {
+            "group": "External Services",
+            "pages": [
+              "integrations/stripe",
+              "integrations/supabase",
+              "integrations/openai"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Server Actions",
+            "pages": [
+              "api/overview",
+              "api/authentication",
+              "api/trades",
+              "api/accounts",
+              "api/subscriptions"
+            ]
+          },
+          {
+            "group": "Database Schema",
+            "pages": [
+              "api/schema/trade",
+              "api/schema/account",
+              "api/schema/user",
+              "api/schema/subscription"
+            ]
+          },
+          {
+            "group": "Webhooks",
+            "pages": [
+              "api/webhooks/stripe"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Community",
+        "groups": [
+          {
+            "group": "Contributing",
+            "pages": [
+              "community/overview",
+              "community/contributing",
+              "community/code-style",
+              "community/translations"
+            ]
+          },
+          {
+            "group": "Resources",
+            "pages": [
+              "community/support",
+              "community/changelog",
+              "community/roadmap",
+              "community/license"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Real-time PnL tracking with customizable dashboards",
+    "Multi-broker integration (Tradovate, Rithmic, IBKR, FTMO, ProjectX, ATAS)",
+    "AI-powered trade analysis and journaling",
+    "Interactive drag-and-drop widget layouts",
+    "Team collaboration and combined performance analytics",
+    "Comprehensive trade statistics with pattern recognition",
+    "Automated broker synchronization",
+    "Rich text editor with image and table support",
+    "Multi-language support (English, French)",
+    "Stripe subscription management"
+  ],
+  "publicApiSurface": [
+    "/api/auth - Authentication endpoints",
+    "/api/stripe - Payment webhooks",
+    "/api/ai/chat - AI trading assistant",
+    "/api/ai/analysis - Trade pattern analysis",
+    "/api/ai/mappings - CSV field mapping",
+    "/api/cron - Scheduled sync tasks",
+    "/api/tradovate - Tradovate integration",
+    "/api/rithmic - Rithmic integration",
+    "server/trades.ts - Trade CRUD operations",
+    "server/accounts.ts - Account management",
+    "server/billing.ts - Subscription logic",
+    "server/journal.ts - Journal operations"
+  ]
+}
