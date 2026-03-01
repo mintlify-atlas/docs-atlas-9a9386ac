@@ -1,0 +1,443 @@
+---
+title: Tradovate Integration
+description: Connect Deltalytix with Tradovate using OAuth for automatic trade synchronization
+---
+
+## Overview
+
+The Tradovate integration uses OAuth 2.0 to securely connect your Tradovate demo account and automatically import fill pairs (completed trades) into Deltalytix.
+
+<Info>
+  Currently supports **demo environment only**. Live trading support coming soon.
+</Info>
+
+## Features
+
+- OAuth 2.0 authentication flow
+- Automatic access token renewal
+- Fill pair synchronization (buy/sell matched trades)
+- Commission tracking from fill fees
+- Support for long and short positions
+- Tick-based P&L calculation for futures
+- Batch API requests for performance
+
+## Setup Instructions
+
+### Prerequisites
+
+1. A Tradovate demo account
+2. Environment variables configured:
+
+```bash
+TRADOVATE_CLIENT_ID=your_client_id
+TRADOVATE_CLIENT_SECRET=your_client_secret
+TRADOVATE_REDIRECT_URI=https://your-app.com/callback
+```
+
+### Step 1: Initiate OAuth Flow
+
+Start the OAuth authentication process:
+
+```typescript
+import { initiateTradovateOAuth } from '@/app/[locale]/dashboard/components/import/tradovate/actions'
+
+const result = await initiateTradovateOAuth('default')
+
+if (result.authUrl) {
+  // Redirect user to Tradovate OAuth page
+  window.location.href = result.authUrl
+} else {
+  console.error(result.error)
+}
+```
+
+See `app/[locale]/dashboard/components/import/tradovate/actions.ts:562-619`
+
+### Step 2: Handle OAuth Callback
+
+After user authorization, handle the callback:
+
+```typescript
+import { handleTradovateCallback } from '@/app/[locale]/dashboard/components/import/tradovate/actions'
+
+// Extract code and state from callback URL
+const urlParams = new URLSearchParams(window.location.search)
+const code = urlParams.get('code')
+const state = urlParams.get('state')
+
+if (code && state) {
+  const result = await handleTradovateCallback(code, state)
+  
+  if (result.accessToken) {
+    console.log('Authentication successful')
+    console.log('Token expires at:', result.expiresAt)
+  } else {
+    console.error('Authentication failed:', result.error)
+  }
+}
+```
+
+See `app/[locale]/dashboard/components/import/tradovate/actions.ts:642-760`
+
+### Step 3: Sync Trades
+
+Trigger trade synchronization via API:
+
+```typescript
+// Client-side: Call the sync API endpoint
+const response = await fetch('/api/tradovate/sync', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ accountId: 'your-account-id' })
+})
+
+const data = await response.json()
+
+if (data.success) {
+  console.log(`Synced ${data.savedCount} trades from ${data.ordersCount} orders`)
+} else {
+  console.error('Sync failed:', data.message)
+}
+```
+
+See `app/api/tradovate/sync/route.ts:7-51`
+
+## API Reference
+
+### POST /api/tradovate/sync
+
+Synchronize trades from Tradovate.
+
+**Request Body:**
+
+```typescript
+{
+  accountId: string  // The Tradovate account ID (prop firm name)
+}
+```
+
+**Response:**
+
+```typescript
+{
+  success: boolean
+  savedCount?: number      // Number of trades saved
+  ordersCount?: number     // Number of orders processed
+  message: string
+}
+```
+
+**Example:**
+
+<CodeGroup>
+
+```typescript Sync Trades
+const response = await fetch('/api/tradovate/sync', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ accountId: 'MyPropFirm' })
+})
+
+const result = await response.json()
+console.log(`Saved ${result.savedCount} trades`)
+```
+
+```bash cURL
+curl -X POST https://your-app.com/api/tradovate/sync \
+  -H "Content-Type: application/json" \
+  -d '{"accountId": "MyPropFirm"}'
+```
+
+</CodeGroup>
+
+### GET /api/tradovate/synchronizations
+
+Retrieve all Tradovate synchronization configurations.
+
+**Response:**
+
+```typescript
+{
+  success: boolean
+  data: Array<{
+    userId: string
+    service: 'tradovate'
+    accountId: string
+    token: string
+    tokenExpiresAt: Date
+    lastSyncedAt: Date
+  }>
+}
+```
+
+See `app/api/tradovate/synchronizations/route.ts:7-28`
+
+### DELETE /api/tradovate/synchronizations
+
+Remove a Tradovate synchronization.
+
+**Request Body:**
+
+```typescript
+{
+  accountId: string
+}
+```
+
+**Response:**
+
+```typescript
+{
+  success: boolean
+  message: string
+}
+```
+
+See `app/api/tradovate/synchronizations/route.ts:30-61`
+
+## Authentication Flow
+
+### OAuth 2.0 Authorization Code Flow
+
+1. **Authorization Request**: User is redirected to Tradovate OAuth page
+
+```
+https://trader.tradovate.com/oauth?
+  response_type=code&
+  client_id=YOUR_CLIENT_ID&
+  redirect_uri=YOUR_REDIRECT_URI&
+  scope=read%20write&
+  state=RANDOM_STATE
+```
+
+2. **Authorization Callback**: Tradovate redirects back with authorization code
+
+```
+https://your-app.com/callback?code=AUTH_CODE&state=RANDOM_STATE
+```
+
+3. **Token Exchange**: Exchange code for access token
+
+```typescript
+POST https://demo.tradovateapi.com/auth/oauthtoken
+Content-Type: application/x-www-form-urlencoded
+Authorization: Basic base64(client_id:client_secret)
+
+grant_type=authorization_code&
+code=AUTH_CODE&
+redirect_uri=YOUR_REDIRECT_URI&
+client_id=YOUR_CLIENT_ID
+```
+
+4. **Token Storage**: Access token is stored in database
+
+See `app/[locale]/dashboard/components/import/tradovate/actions.ts:1163-1207`
+
+### Token Renewal
+
+Tokens are automatically renewed before expiration using the `renewAccessToken` endpoint:
+
+```typescript
+import { renewTradovateAccessToken } from '@/app/[locale]/dashboard/components/import/tradovate/actions'
+
+const result = await renewTradovateAccessToken(currentToken, 'demo')
+
+if (result.accessToken) {
+  console.log('Token renewed successfully')
+  console.log('New expiration:', result.expiresAt)
+}
+```
+
+See `app/[locale]/dashboard/components/import/tradovate/actions.ts:762-812`
+
+## Trade Synchronization
+
+### How It Works
+
+1. **Fetch Fill Pairs**: Retrieve completed trades (buy/sell matches) from Tradovate
+2. **Fetch Fill Details**: Get detailed information for each fill including commission
+3. **Fetch Contract Info**: Resolve contract symbols and tick details
+4. **Match Orders**: Link fills to their originating orders
+5. **Calculate P&L**: Compute profit/loss using tick values
+6. **Save Trades**: Store trades in Deltalytix format
+
+### Fill Pair Processing
+
+Fill pairs represent completed round-trip trades:
+
+```typescript
+interface TradovateFillPair {
+  id: number
+  positionId: number
+  buyFillId: number      // Buy fill ID
+  sellFillId: number     // Sell fill ID
+  qty: number            // Quantity
+  buyPrice: number       // Entry price
+  sellPrice: number      // Exit price
+  active: boolean
+}
+```
+
+See `app/[locale]/dashboard/components/import/tradovate/actions.ts:134-144`
+
+### Commission Calculation
+
+Commissions are fetched from fill fees and calculated per unit:
+
+```typescript
+// Get commission for both fills
+const buyCommissionPerUnit = buyFillFee.commission / buyFill.qty
+const sellCommissionPerUnit = sellFillFee.commission / sellFill.qty
+
+// Apply to fill pair quantity
+const totalCommission = 
+  (buyCommissionPerUnit + sellCommissionPerUnit) * fillPair.qty
+```
+
+See `app/[locale]/dashboard/components/import/tradovate/actions.ts:1088-1111`
+
+### P&L Calculation
+
+P&L is calculated using tick values for accurate futures pricing:
+
+```typescript
+const tickSize = tickDetail?.tickSize || 0.25   // e.g., 0.25 for MES
+const tickValue = tickDetail?.tickValue || 5.0  // e.g., $5 for MES
+
+const priceDifference = exitPrice - entryPrice
+const ticks = priceDifference / tickSize
+let pnl = ticks * tickValue * quantity
+
+// Reverse for short trades
+if (!isBuyFirst) {
+  pnl = -pnl
+}
+```
+
+See `app/[locale]/dashboard/components/import/tradovate/actions.ts:1051-1083`
+
+## Error Handling
+
+### Common Errors
+
+<AccordionGroup>
+  <Accordion title="Token Expired">
+    **Error**: `Token expired`
+    
+    **Solution**: Tokens are automatically renewed. If renewal fails, re-authenticate:
+    
+    ```typescript
+    const result = await getTradovateToken(accountId)
+    if (result.error === 'Token expired') {
+      // Trigger re-authentication
+      await initiateTradovateOAuth(accountId)
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="OAuth Credentials Not Configured">
+    **Error**: `Tradovate OAuth credentials not configured`
+    
+    **Solution**: Ensure environment variables are set:
+    
+    ```bash
+    TRADOVATE_CLIENT_ID=your_client_id
+    TRADOVATE_CLIENT_SECRET=your_client_secret
+    TRADOVATE_REDIRECT_URI=https://your-app.com/callback
+    ```
+  </Accordion>
+  
+  <Accordion title="User Not Authenticated">
+    **Error**: `User not authenticated`
+    
+    **Solution**: Ensure user is logged in before calling sync:
+    
+    ```typescript
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    
+    if (!user) {
+      // Redirect to login
+      window.location.href = '/login'
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="No Fill Pairs Returned">
+    **Error**: No error, but `savedCount: 0`
+    
+    **Reason**: No completed trades in Tradovate account
+    
+    **Solution**: This is normal if there are no trades. The sync completed successfully.
+  </Accordion>
+</AccordionGroup>
+
+## Debugging
+
+Enable debug logging by setting environment variable:
+
+```bash
+TRADOVATE_DEBUG=true
+```
+
+Debug logs include:
+
+- OAuth flow details
+- API request/response data
+- Token renewal attempts
+- Fill pair processing
+- P&L calculations
+
+See `app/[locale]/dashboard/components/import/tradovate/actions.ts:41-60`
+
+## API Endpoints Used
+
+The integration calls these Tradovate API endpoints:
+
+| Endpoint | Purpose |
+|----------|----------|
+| `GET /v1/user/list` | Get user information |
+| `GET /v1/account/list` | List trading accounts |
+| `GET /v1/organization/list` | Get prop firm name |
+| `GET /v1/fillPair/list` | Fetch completed trades |
+| `GET /v1/fill/items` | Get fill details in batch |
+| `GET /v1/fillFee/items` | Get commission fees in batch |
+| `GET /v1/order/items` | Get order details in batch |
+| `GET /v1/contract/item` | Get contract information |
+| `GET /auth/renewAccessToken` | Renew OAuth token |
+
+<Info>
+  All API calls use the demo environment base URL: `https://demo.tradovateapi.com`
+</Info>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Token Management" icon="key">
+    Always check token expiration before syncing and renew if needed
+  </Card>
+  
+  <Card title="Error Recovery" icon="rotate">
+    Implement retry logic with exponential backoff for API failures
+  </Card>
+  
+  <Card title="Batch Requests" icon="layer-group">
+    Use batch endpoints to minimize API calls and improve performance
+  </Card>
+  
+  <Card title="Rate Limiting" icon="clock">
+    Respect Tradovate rate limits with delays between batch requests
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="View Synchronizations" icon="list" href="/integrations/tradovate#synchronization-flow">
+    Manage your Tradovate connections
+  </Card>
+  
+  <Card title="Configure Webhooks" icon="webhook" href="/api/webhooks/stripe">
+    Set up automatic sync triggers
+  </Card>
+</CardGroup>

@@ -1,0 +1,632 @@
+---
+title: 'Authentication'
+description: 'Authentication functions for user sign-in, sign-up, and identity management'
+---
+
+## Overview
+
+The authentication module (`server/auth.ts`) provides comprehensive user authentication using Supabase Auth with support for multiple authentication methods.
+
+## Authentication Methods
+
+Deltalytix supports:
+
+- **OAuth**: Discord and Google
+- **Email/Password**: Traditional authentication
+- **Magic Link**: Passwordless email authentication
+- **OTP**: One-time password verification
+
+---
+
+## Sign In Functions
+
+### signInWithDiscord
+
+Initiates Discord OAuth authentication flow.
+
+```typescript server/auth.ts
+export async function signInWithDiscord(
+  next: string | null = null,
+  locale?: string
+): Promise<void>
+```
+
+<ParamField path="next" type="string | null" default={null}>
+  Redirect path after successful authentication
+</ParamField>
+
+<ParamField path="locale" type="string">
+  User's preferred language (e.g., 'en', 'fr')
+</ParamField>
+
+<ResponseField name="redirect" type="void">
+  Redirects user to Discord OAuth page
+</ResponseField>
+
+**Example**
+
+```typescript
+import { signInWithDiscord } from '@/server/auth'
+
+// Sign in with Discord
+await signInWithDiscord('/dashboard', 'en')
+```
+
+---
+
+### signInWithGoogle
+
+Initiates Google OAuth authentication flow.
+
+```typescript server/auth.ts
+export async function signInWithGoogle(
+  next: string | null = null,
+  locale?: string
+): Promise<void>
+```
+
+<ParamField path="next" type="string | null" default={null}>
+  Redirect path after successful authentication
+</ParamField>
+
+<ParamField path="locale" type="string">
+  User's preferred language
+</ParamField>
+
+<ResponseField name="redirect" type="void">
+  Redirects user to Google OAuth page with account selection prompt
+</ResponseField>
+
+**Example**
+
+```typescript
+import { signInWithGoogle } from '@/server/auth'
+
+await signInWithGoogle('/dashboard')
+```
+
+---
+
+### signInWithEmail
+
+Sends a magic link to the user's email for passwordless authentication.
+
+```typescript server/auth.ts
+export async function signInWithEmail(
+  email: string,
+  next: string | null = null,
+  locale?: string
+): Promise<void>
+```
+
+<ParamField path="email" type="string" required>
+  User's email address
+</ParamField>
+
+<ParamField path="next" type="string | null" default={null}>
+  Redirect path after authentication
+</ParamField>
+
+<ParamField path="locale" type="string">
+  User's preferred language
+</ParamField>
+
+**Example**
+
+```typescript
+import { signInWithEmail } from '@/server/auth'
+
+try {
+  await signInWithEmail('user@example.com', '/dashboard', 'en')
+  // Show success message: "Check your email for the login link"
+} catch (error) {
+  console.error('Failed to send magic link:', error)
+}
+```
+
+---
+
+### signInWithPasswordAction
+
+Authenticate with email and password. Automatically creates account if user doesn't exist.
+
+```typescript server/auth.ts
+export async function signInWithPasswordAction(
+  email: string,
+  password: string,
+  next: string | null = null,
+  locale?: string
+): Promise<{ success: boolean; next: string | null }>
+```
+
+<ParamField path="email" type="string" required>
+  User's email address
+</ParamField>
+
+<ParamField path="password" type="string" required>
+  User's password
+</ParamField>
+
+<ParamField path="next" type="string | null" default={null}>
+  Redirect path after authentication
+</ParamField>
+
+<ParamField path="locale" type="string">
+  User's preferred language
+</ParamField>
+
+<ResponseField name="success" type="boolean">
+  Whether authentication was successful
+</ResponseField>
+
+<ResponseField name="next" type="string | null">
+  The redirect path to navigate to
+</ResponseField>
+
+**Special Error Codes**
+
+- `ACCOUNT_EXISTS_NO_PASSWORD`: Account exists but no password set (password reset email sent)
+- `INVALID_CREDENTIALS`: Wrong password
+- `EMAIL_NOT_CONFIRMED`: Email confirmation required
+
+**Example**
+
+```typescript
+import { signInWithPasswordAction } from '@/server/auth'
+
+try {
+  const result = await signInWithPasswordAction(
+    'user@example.com',
+    'securePassword123',
+    '/dashboard'
+  )
+  
+  if (result.success) {
+    // Redirect to result.next
+  }
+} catch (error) {
+  if (error.message.startsWith('ACCOUNT_EXISTS_NO_PASSWORD')) {
+    // Show password reset message
+  } else if (error.message.startsWith('INVALID_CREDENTIALS')) {
+    // Show wrong password error
+  }
+}
+```
+
+---
+
+## Sign Up Functions
+
+### signUpWithPasswordAction
+
+Create a new account with email and password.
+
+```typescript server/auth.ts
+export async function signUpWithPasswordAction(
+  email: string,
+  password: string,
+  next: string | null = null,
+  locale?: string
+): Promise<{ success: boolean; next: string | null }>
+```
+
+<ParamField path="email" type="string" required>
+  User's email address
+</ParamField>
+
+<ParamField path="password" type="string" required>
+  User's password (must meet Supabase requirements)
+</ParamField>
+
+<ParamField path="next" type="string | null" default={null}>
+  Redirect path after registration
+</ParamField>
+
+<ParamField path="locale" type="string">
+  User's preferred language
+</ParamField>
+
+<ResponseField name="success" type="boolean">
+  Whether registration was successful
+</ResponseField>
+
+<ResponseField name="next" type="string | null">
+  The redirect path
+</ResponseField>
+
+**Example**
+
+```typescript
+import { signUpWithPasswordAction } from '@/server/auth'
+
+try {
+  const result = await signUpWithPasswordAction(
+    'newuser@example.com',
+    'SecurePass123!',
+    '/onboarding',
+    'en'
+  )
+  
+  if (result.success) {
+    // User created and signed in (if email confirmation disabled)
+    // or user needs to confirm email
+  }
+} catch (error) {
+  console.error('Registration failed:', error)
+}
+```
+
+---
+
+## Sign Out
+
+### signOut
+
+Sign out the current user and redirect to home page.
+
+```typescript server/auth.ts
+export async function signOut(): Promise<void>
+```
+
+**Example**
+
+```typescript
+import { signOut } from '@/server/auth'
+
+await signOut() // Automatically redirects to '/'
+```
+
+---
+
+## User Management
+
+### getUserId
+
+Get the authenticated user's ID. Uses middleware-injected headers for performance.
+
+```typescript server/auth.ts:532
+export async function getUserId(): Promise<string>
+```
+
+<ResponseField name="userId" type="string">
+  The authenticated user's ID
+</ResponseField>
+
+**Throws**: Error if user is not authenticated
+
+**Example**
+
+```typescript
+import { getUserId } from '@/server/auth'
+
+const userId = await getUserId()
+const userTrades = await prisma.trade.findMany({ where: { userId } })
+```
+
+---
+
+### getUserEmail
+
+Get the authenticated user's email from middleware headers.
+
+```typescript server/auth.ts:561
+export async function getUserEmail(): Promise<string>
+```
+
+<ResponseField name="email" type="string">
+  The user's email address (empty string if not available)
+</ResponseField>
+
+**Example**
+
+```typescript
+import { getUserEmail } from '@/server/auth'
+
+const email = await getUserEmail()
+```
+
+---
+
+### ensureUserInDatabase
+
+Ensures user exists in database and syncs data from Supabase Auth.
+
+```typescript server/auth.ts:367
+export async function ensureUserInDatabase(
+  user: User,
+  locale?: string
+): Promise<User>
+```
+
+<ParamField path="user" type="User" required>
+  Supabase User object
+</ParamField>
+
+<ParamField path="locale" type="string">
+  User's preferred language
+</ParamField>
+
+<ResponseField name="user" type="User">
+  The up-to-date Prisma user record
+</ResponseField>
+
+**Behavior**:
+
+- Creates user if doesn't exist
+- Updates email and language if changed
+- Creates default dashboard layout for new users
+- Handles account conflicts
+- Signs out user on critical errors
+
+**Example**
+
+```typescript
+import { ensureUserInDatabase } from '@/server/auth'
+import { createClient } from '@/server/auth'
+
+const supabase = await createClient()
+const { data: { user } } = await supabase.auth.getUser()
+
+if (user) {
+  await ensureUserInDatabase(user, 'en')
+}
+```
+
+---
+
+### setPasswordAction
+
+Allow authenticated users to set or change their password.
+
+```typescript server/auth.ts:319
+export async function setPasswordAction(
+  newPassword: string
+): Promise<{ success: boolean }>
+```
+
+<ParamField path="newPassword" type="string" required>
+  The new password (must meet Supabase requirements)
+</ParamField>
+
+<ResponseField name="success" type="boolean">
+  Whether password was updated successfully
+</ResponseField>
+
+**Example**
+
+```typescript
+import { setPasswordAction } from '@/server/auth'
+
+try {
+  const result = await setPasswordAction('NewSecurePass123!')
+  if (result.success) {
+    // Password updated
+  }
+} catch (error) {
+  console.error('Password update failed:', error)
+}
+```
+
+---
+
+## Identity Linking
+
+### linkDiscordAccount
+
+Link Discord account to existing user account.
+
+```typescript server/auth.ts:599
+export async function linkDiscordAccount(): Promise<void>
+```
+
+**Example**
+
+```typescript
+import { linkDiscordAccount } from '@/server/auth'
+
+await linkDiscordAccount() // Redirects to Discord OAuth
+```
+
+---
+
+### linkGoogleAccount
+
+Link Google account to existing user account.
+
+```typescript server/auth.ts:616
+export async function linkGoogleAccount(): Promise<void>
+```
+
+**Example**
+
+```typescript
+import { linkGoogleAccount } from '@/server/auth'
+
+await linkGoogleAccount() // Redirects to Google OAuth
+```
+
+---
+
+### unlinkIdentity
+
+Unlink a connected identity from user account.
+
+```typescript server/auth.ts:633
+export async function unlinkIdentity(
+  identity: any
+): Promise<{ success: boolean }>
+```
+
+<ParamField path="identity" type="Identity" required>
+  The identity object to unlink
+</ParamField>
+
+<ResponseField name="success" type="boolean">
+  Whether identity was unlinked successfully
+</ResponseField>
+
+**Example**
+
+```typescript
+import { unlinkIdentity, getUserIdentities } from '@/server/auth'
+
+const identities = await getUserIdentities()
+const discordIdentity = identities.identities.find(i => i.provider === 'discord')
+
+if (discordIdentity) {
+  await unlinkIdentity(discordIdentity)
+}
+```
+
+---
+
+### getUserIdentities
+
+Get all linked identities for the authenticated user.
+
+```typescript server/auth.ts:642
+export async function getUserIdentities(): Promise<UserIdentitiesResponse>
+```
+
+<ResponseField name="identities" type="Identity[]">
+  Array of linked identity providers
+</ResponseField>
+
+**Example**
+
+```typescript
+import { getUserIdentities } from '@/server/auth'
+
+const { identities } = await getUserIdentities()
+
+identities.forEach(identity => {
+  console.log(`Provider: ${identity.provider}`)
+  console.log(`ID: ${identity.id}`)
+})
+```
+
+---
+
+## OTP Verification
+
+### verifyOtp
+
+Verify one-time password for email authentication.
+
+```typescript server/auth.ts:507
+export async function verifyOtp(
+  email: string,
+  token: string,
+  type: 'email' | 'signup' = 'email'
+): Promise<{ user: User; session: Session }>
+```
+
+<ParamField path="email" type="string" required>
+  User's email address
+</ParamField>
+
+<ParamField path="token" type="string" required>
+  OTP token from email
+</ParamField>
+
+<ParamField path="type" type="string" default="email">
+  Type of OTP verification
+</ParamField>
+
+**Example**
+
+```typescript
+import { verifyOtp } from '@/server/auth'
+
+try {
+  const { user, session } = await verifyOtp(
+    'user@example.com',
+    '123456',
+    'email'
+  )
+  // User is now authenticated
+} catch (error) {
+  console.error('Invalid or expired code:', error)
+}
+```
+
+---
+
+## Language Management
+
+### updateUserLanguage
+
+Update the user's preferred language.
+
+```typescript server/auth.ts:569
+export async function updateUserLanguage(
+  locale: string
+): Promise<{ updated: boolean }>
+```
+
+<ParamField path="locale" type="string" required>
+  Language code ('en' or 'fr')
+</ParamField>
+
+<ResponseField name="updated" type="boolean">
+  Whether language was updated
+</ResponseField>
+
+**Example**
+
+```typescript
+import { updateUserLanguage } from '@/server/auth'
+
+const result = await updateUserLanguage('fr')
+if (result.updated) {
+  // Language preference saved
+}
+```
+
+---
+
+## Utility Functions
+
+### createClient
+
+Create a Supabase server client with cookie handling.
+
+```typescript server/auth.ts:47
+export async function createClient(): Promise<SupabaseClient>
+```
+
+<ResponseField name="client" type="SupabaseClient">
+  Configured Supabase server client
+</ResponseField>
+
+**Example**
+
+```typescript
+import { createClient } from '@/server/auth'
+
+const supabase = await createClient()
+const { data: { user } } = await supabase.auth.getUser()
+```
+
+---
+
+### getWebsiteURL
+
+Get the website's base URL for redirects.
+
+```typescript server/auth.ts:9
+export async function getWebsiteURL(): Promise<string>
+```
+
+<ResponseField name="url" type="string">
+  The website's base URL with trailing slash
+</ResponseField>
+
+**Example**
+
+```typescript
+import { getWebsiteURL } from '@/server/auth'
+
+const baseUrl = await getWebsiteURL()
+// Returns: 'http://localhost:3000/' or 'https://app.deltalytix.com/'
+```

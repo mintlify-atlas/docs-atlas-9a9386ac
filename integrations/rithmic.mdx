@@ -1,0 +1,441 @@
+---
+title: Rithmic Integration
+description: Connect Deltalytix with Rithmic for real-time trade synchronization
+---
+
+## Overview
+
+The Rithmic integration enables automatic synchronization of trades from your Rithmic trading platform into Deltalytix for analysis and reporting.
+
+<Warning>
+  Rithmic integration requires valid Rithmic account credentials and appropriate API access permissions.
+</Warning>
+
+## Features
+
+- Real-time trade synchronization
+- Multiple account support
+- Automatic sync scheduling
+- Order and performance data processing
+- Secure credential storage
+
+## Setup Instructions
+
+### Step 1: Configure Synchronization
+
+Create a synchronization configuration for your Rithmic account:
+
+```typescript
+import { setRithmicSynchronization } from '@/app/[locale]/dashboard/components/import/rithmic/sync/actions'
+
+const synchronization = {
+  service: 'rithmic',
+  accountId: 'your-account-id',
+  lastSyncedAt: new Date()
+}
+
+await setRithmicSynchronization(synchronization)
+```
+
+See `app/[locale]/dashboard/components/import/rithmic/sync/actions.ts:15-38`
+
+### Step 2: Verify Configuration
+
+Check your synchronization settings:
+
+```typescript
+import { getRithmicSynchronizations } from '@/app/[locale]/dashboard/components/import/rithmic/sync/actions'
+
+const synchronizations = await getRithmicSynchronizations()
+
+console.log('Active Rithmic synchronizations:', synchronizations)
+```
+
+See `app/[locale]/dashboard/components/import/rithmic/sync/actions.ts:6-13`
+
+### Step 3: Start Syncing
+
+Once configured, trades will be automatically synchronized based on your sync schedule. The integration processes:
+
+- Order executions
+- Fill data
+- Performance metrics
+- Account information
+
+## API Reference
+
+### GET /api/rithmic/synchronizations
+
+Retrieve all Rithmic synchronization configurations for the current user.
+
+**Response:**
+
+```typescript
+{
+  success: boolean
+  data: Array<{
+    userId: string
+    service: 'rithmic'
+    accountId: string
+    lastSyncedAt: Date
+    createdAt: Date
+    updatedAt: Date
+  }>
+}
+```
+
+**Example:**
+
+<CodeGroup>
+
+```typescript Fetch Synchronizations
+const response = await fetch('/api/rithmic/synchronizations')
+const data = await response.json()
+
+if (data.success) {
+  console.log('Synchronizations:', data.data)
+}
+```
+
+```bash cURL
+curl https://your-app.com/api/rithmic/synchronizations
+```
+
+</CodeGroup>
+
+See `app/api/rithmic/synchronizations/route.ts:9-26`
+
+### POST /api/rithmic/synchronizations
+
+Create or update a Rithmic synchronization configuration.
+
+**Request Body:**
+
+```typescript
+{
+  service?: 'rithmic'     // Default: 'rithmic'
+  accountId: string       // Required: Account identifier
+  lastSyncedAt?: Date     // Optional: Last sync timestamp
+}
+```
+
+**Response:**
+
+```typescript
+{
+  success: boolean
+  message: string
+}
+```
+
+**Example:**
+
+<CodeGroup>
+
+```typescript Create Synchronization
+const response = await fetch('/api/rithmic/synchronizations', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    accountId: 'RITHMIC_12345',
+    lastSyncedAt: new Date()
+  })
+})
+
+const result = await response.json()
+console.log(result.message)
+```
+
+```bash cURL
+curl -X POST https://your-app.com/api/rithmic/synchronizations \
+  -H "Content-Type: application/json" \
+  -d '{
+    "accountId": "RITHMIC_12345",
+    "lastSyncedAt": "2026-03-01T00:00:00.000Z"
+  }'
+```
+
+</CodeGroup>
+
+See `app/api/rithmic/synchronizations/route.ts:28-51`
+
+### DELETE /api/rithmic/synchronizations
+
+Remove a Rithmic synchronization configuration.
+
+**Request Body:**
+
+```typescript
+{
+  accountId: string  // Required: Account to remove
+}
+```
+
+**Response:**
+
+```typescript
+{
+  success: boolean
+  message: string
+}
+```
+
+**Example:**
+
+<CodeGroup>
+
+```typescript Remove Synchronization
+const response = await fetch('/api/rithmic/synchronizations', {
+  method: 'DELETE',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ accountId: 'RITHMIC_12345' })
+})
+
+const result = await response.json()
+if (result.success) {
+  console.log('Synchronization removed')
+}
+```
+
+```bash cURL
+curl -X DELETE https://your-app.com/api/rithmic/synchronizations \
+  -H "Content-Type: application/json" \
+  -d '{"accountId": "RITHMIC_12345"}'
+```
+
+</CodeGroup>
+
+See `app/api/rithmic/synchronizations/route.ts:53-84`
+
+## Synchronization Flow
+
+### Database Schema
+
+Rithmic synchronization data is stored in the `Synchronization` table:
+
+```prisma
+model Synchronization {
+  userId         String
+  service        String   // 'rithmic'
+  accountId      String
+  token          String?  // Not used for Rithmic
+  tokenExpiresAt DateTime?
+  lastSyncedAt   DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  @@unique([userId, service, accountId])
+}
+```
+
+### Upsert Logic
+
+Configurations are upserted using a composite unique key:
+
+```typescript
+await prisma.synchronization.upsert({
+  where: { 
+    userId_service_accountId: {
+      userId: userId,
+      service: 'rithmic',
+      accountId: synchronization.accountId
+    }
+  },
+  update: {
+    lastSyncedAt: synchronization.lastSyncedAt || new Date(),
+    updatedAt: new Date()
+  },
+  create: {
+    userId: userId,
+    service: 'rithmic',
+    accountId: synchronization.accountId,
+    lastSyncedAt: synchronization.lastSyncedAt || new Date()
+  }
+})
+```
+
+See `app/[locale]/dashboard/components/import/rithmic/sync/actions.ts:18-37`
+
+## Components
+
+The Rithmic integration includes several UI components:
+
+### Synchronization Components
+
+| Component | Purpose | Location |
+|-----------|---------|----------|
+| `rithmic-sync-connection.tsx` | Manage connection settings | `app/[locale]/dashboard/components/import/rithmic/sync/` |
+| `rithmic-sync-progress.tsx` | Display sync progress | `app/[locale]/dashboard/components/import/rithmic/sync/` |
+| `rithmic-credentials-manager.tsx` | Handle credential input | `app/[locale]/dashboard/components/import/rithmic/sync/` |
+| `rithmic-notifications.tsx` | Show sync notifications | `app/[locale]/dashboard/components/import/rithmic/sync/` |
+| `sync-countdown.tsx` | Next sync countdown timer | `app/[locale]/dashboard/components/import/rithmic/sync/` |
+
+### Data Processing Components
+
+| Component | Purpose | Location |
+|-----------|---------|----------|
+| `rithmic-order-processor-new.tsx` | Process order data | `app/[locale]/dashboard/components/import/rithmic/` |
+| `rithmic-performance-processor.tsx` | Calculate performance metrics | `app/[locale]/dashboard/components/import/rithmic/` |
+
+## Error Handling
+
+### Common Errors
+
+<AccordionGroup>
+  <Accordion title="User Not Authenticated">
+    **Error**: `User not authenticated`
+    
+    **Cause**: The user's session has expired or is invalid
+    
+    **Solution**: 
+    ```typescript
+    // Check authentication before making requests
+    const userId = await getUserId()
+    if (!userId) {
+      throw new Error('Please log in to continue')
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Account ID Required">
+    **Error**: `accountId is required`
+    
+    **Cause**: Missing `accountId` in request body
+    
+    **Solution**: 
+    ```typescript
+    // Always include accountId
+    await fetch('/api/rithmic/synchronizations', {
+      method: 'DELETE',
+      body: JSON.stringify({ 
+        accountId: 'RITHMIC_12345'  // Required
+      })
+    })
+    ```
+  </Accordion>
+  
+  <Accordion title="Failed to Update Synchronization">
+    **Error**: `Failed to update synchronization`
+    
+    **Cause**: Database constraint violation or network error
+    
+    **Solution**: 
+    - Verify the `accountId` format is correct
+    - Check database connectivity
+    - Ensure unique constraints are not violated
+  </Accordion>
+</AccordionGroup>
+
+## Security Considerations
+
+<Warning>
+  Rithmic credentials should be handled with extreme care:
+  
+  - Never log credentials in production
+  - Store encrypted in the database
+  - Use environment variables for sensitive configuration
+  - Implement rate limiting on API endpoints
+</Warning>
+
+### Credential Storage
+
+While the `Synchronization` table has a `token` field, Rithmic credentials should be handled according to your security requirements:
+
+```typescript
+// DO NOT store plain-text credentials
+// Instead, use encrypted storage or secure vaults
+
+const encryptedCredentials = await encryptCredentials({
+  username: rithmicUsername,
+  password: rithmicPassword
+})
+
+await setRithmicSynchronization({
+  accountId: accountId,
+  token: encryptedCredentials  // Encrypted!
+})
+```
+
+### User Isolation
+
+All operations are scoped to the authenticated user:
+
+```typescript
+export async function getRithmicSynchronizations() {
+  const userId = await getUserId()  // Get current user
+  
+  // Only return this user's synchronizations
+  const synchronizations = await prisma.synchronization.findMany({
+    where: { 
+      userId: userId,      // User-specific
+      service: "rithmic" 
+    },
+  })
+  
+  return synchronizations
+}
+```
+
+See `app/[locale]/dashboard/components/import/rithmic/sync/actions.ts:6-13`
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Regular Syncs" icon="clock">
+    Schedule synchronization to run automatically at regular intervals
+  </Card>
+  
+  <Card title="Error Monitoring" icon="triangle-exclamation">
+    Implement logging and alerting for sync failures
+  </Card>
+  
+  <Card title="Data Validation" icon="check">
+    Validate trade data before saving to database
+  </Card>
+  
+  <Card title="Connection Testing" icon="plug">
+    Test Rithmic connection before enabling automatic sync
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+### Sync Not Running
+
+1. Check if synchronization is configured:
+```typescript
+const syncs = await getRithmicSynchronizations()
+if (syncs.length === 0) {
+  console.log('No synchronizations configured')
+}
+```
+
+2. Verify `lastSyncedAt` timestamp:
+```typescript
+syncs.forEach(sync => {
+  const hoursSinceSync = 
+    (Date.now() - sync.lastSyncedAt.getTime()) / (1000 * 60 * 60)
+  console.log(`Last synced ${hoursSinceSync.toFixed(1)} hours ago`)
+})
+```
+
+3. Check for errors in server logs
+
+### No Trades Appearing
+
+- Ensure Rithmic account has completed trades
+- Verify account ID matches your Rithmic account
+- Check if order processor is running
+- Review performance processor for data transformation errors
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="View Synchronizations" icon="list" href="/integrations/rithmic#synchronization-setup">
+    Manage your Rithmic connections
+  </Card>
+  
+  <Card title="Monitor Performance" icon="chart-line" href="/features/analytics">
+    Analyze your synchronized trades
+  </Card>
+</CardGroup>

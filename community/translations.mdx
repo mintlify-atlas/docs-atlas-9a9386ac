@@ -1,0 +1,627 @@
+---
+title: Adding Translations
+description: Help translate Deltalytix using next-international for multi-language support
+icon: language
+---
+
+## Translation System
+
+Deltalytix uses [next-international](https://next-international.vercel.app/) for internationalization (i18n). Currently supported languages:
+
+- 🇺🇸 English (en) - Default
+- 🇫🇷 French (fr) - Complete
+
+We welcome contributions to add more languages!
+
+## How It Works
+
+### Translation Structure
+
+Translations are organized in the `/locales` directory:
+
+```
+locales/
+├── client.ts          # Client-side i18n setup
+├── server.ts          # Server-side i18n setup
+├── en.ts              # English translations (main file)
+├── fr.ts              # French translations (main file)
+├── en/                # English translation modules
+│   ├── shared.ts
+│   ├── landing.ts
+│   ├── pricing.ts
+│   ├── auth.ts
+│   ├── dropzone.ts
+│   ├── mindset.ts
+│   ├── propfirm.ts
+│   ├── chat.ts
+│   ├── teams.ts
+│   ├── referral.ts
+│   ├── admin.ts
+│   ├── faq.ts
+│   └── terms.ts
+└── fr/                # French translation modules
+    ├── shared.ts
+    ├── landing.ts
+    └── ... (same structure)
+```
+
+### Client vs Server
+
+<Tabs>
+  <Tab title="Client Components">
+    Use `useI18n()` hook in client components:
+
+    ```typescript
+    'use client'
+    import { useI18n } from '@/locales/client'
+
+    export function TradeCard() {
+      const t = useI18n()
+      
+      return (
+        <div>
+          <h3>{t('trade-table.instrument')}</h3>
+          <p>{t('trade-table.pnl')}</p>
+        </div>
+      )
+    }
+    ```
+  </Tab>
+
+  <Tab title="Server Components">
+    Use `getI18n()` function in server components:
+
+    ```typescript
+    import { getI18n } from '@/locales/server'
+
+    export async function TradeList() {
+      const t = await getI18n()
+      
+      return (
+        <div>
+          <h1>{t('trade-table.title')}</h1>
+          <p>{t('trade-table.description')}</p>
+        </div>
+      )
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Adding a New Language
+
+<Steps>
+  <Step title="Create Language Directory">
+    Create a new directory for your language code:
+
+    ```bash
+    mkdir locales/es  # For Spanish
+    mkdir locales/de  # For German
+    mkdir locales/pt  # For Portuguese
+    ```
+  </Step>
+
+  <Step title="Copy Translation Files">
+    Copy all files from the `en/` directory to your new language directory:
+
+    ```bash
+    cp -r locales/en/* locales/es/
+    ```
+  </Step>
+
+  <Step title="Create Main Language File">
+    Create a main file (e.g., `es.ts`) that imports all modules:
+
+    ```typescript locales/es.ts
+    import shared from "./es/shared"
+    import landing from "./es/landing"
+    import pricing from "./es/pricing"
+    import auth from "./es/auth"
+    import dropzone from "./es/dropzone"
+    import mindset from "./es/mindset"
+    import propfirm from "./es/propfirm"
+    import chat from "./es/chat"
+    import terms from "./es/terms"
+    import embed from "./es/embed"
+    import teams from "./es/teams"
+    import referral from "./es/referral"
+    import admin from "./es/admin"
+    import faq from "./es/faq"
+
+    export default {
+      ...shared,
+      ...landing,
+      ...pricing,
+      ...auth,
+      ...dropzone,
+      ...mindset,
+      ...propfirm,
+      ...chat,
+      ...terms,
+      ...embed,
+      ...teams,
+      ...referral,
+      ...admin,
+      ...faq,
+      // Add footer and other translations...
+    }
+    ```
+  </Step>
+
+  <Step title="Update Client Configuration">
+    Add your language to `locales/client.ts`:
+
+    ```typescript locales/client.ts
+    "use client"
+    import { createI18nClient } from 'next-international/client'
+
+    export const {
+      useI18n,
+      useScopedI18n,
+      I18nProviderClient,
+      useChangeLocale,
+      useCurrentLocale
+    } = createI18nClient({
+      en: () => import('./en'),
+      fr: () => import('./fr'),
+      es: () => import('./es'), // Add your language
+    })
+    ```
+  </Step>
+
+  <Step title="Update Server Configuration">
+    Add your language to `locales/server.ts`:
+
+    ```typescript locales/server.ts
+    import { createI18nServer } from 'next-international/server'
+
+    export const {
+      getI18n,
+      getScopedI18n,
+      getCurrentLocale,
+      getStaticParams,
+    } = createI18nServer({
+      en: () => import('./en'),
+      fr: () => import('./fr'),
+      es: () => import('./es'), // Add your language
+    })
+    ```
+  </Step>
+
+  <Step title="Translate the Content">
+    Now translate all strings in your language files. Start with the most important files:
+    
+    1. `shared.ts` - Common UI elements
+    2. `landing.ts` - Landing page
+    3. `auth.ts` - Authentication
+    4. Continue with other modules
+  </Step>
+</Steps>
+
+## Translation Guidelines
+
+### Translation Keys
+
+Translation keys use dot notation for organization:
+
+```typescript
+// Good - organized and descriptive
+"dashboard.myAccount": "My Account"
+"dashboard.settings": "Settings"
+"trade-table.instrument": "Instrument"
+"trade-table.pnl": "PnL"
+
+// Bad - flat and unclear
+"myaccount": "My Account"
+"settings1": "Settings"
+```
+
+### Variable Interpolation
+
+Use curly braces for variables:
+
+```typescript
+// In translation file
+{
+  "calendar.trades": "trades",
+  "calendar.trade": "trade",
+  "footer.copyright": "© {year} Deltalytix. All rights reserved.",
+  "import.successDescription": "{numberOfTradesAdded} trades have been imported."
+}
+
+// In component
+const t = useI18n()
+const year = new Date().getFullYear()
+
+return (
+  <footer>
+    <p>{t('footer.copyright', { year })}</p>
+    <p>{t('import.successDescription', {
+      numberOfTradesAdded: 127
+    })}</p>
+  </footer>
+)
+```
+
+### Pluralization
+
+<CodeGroup>
+
+```typescript English
+// For conditional plurals
+const tradeCount = trades.length
+const label = tradeCount === 1 
+  ? t('calendar.trade') 
+  : t('calendar.trades')
+
+// Display: "1 trade" or "5 trades"
+```
+
+```typescript French
+// French uses same pattern
+const tradeCount = trades.length
+const label = tradeCount === 1 
+  ? t('calendar.trade')    // "trade"
+  : t('calendar.trades')   // "trades"
+```
+
+</CodeGroup>
+
+### Context-Specific Translations
+
+Organize translations by feature or page:
+
+```typescript locales/en/shared.ts
+export default {
+  shared: {
+    loading: 'Loading your shared trades...',
+    notFound: 'Share not found',
+    expired: 'Share expired',
+    error: 'Error',
+    sharedOn: 'Shared on',
+    dateRange: 'Date range',
+  }
+} as const
+```
+
+```typescript locales/fr/shared.ts
+export default {
+  shared: {
+    loading: 'Chargement de vos trades partagés...',
+    notFound: 'Partage non trouvé',
+    expired: 'Partage expiré',
+    error: 'Erreur',
+    sharedOn: 'Partagé le',
+    dateRange: 'Période',
+  }
+} as const
+```
+
+## Translation Examples
+
+### Basic Usage
+
+```typescript
+import { useI18n } from '@/locales/client'
+
+export function DashboardHeader() {
+  const t = useI18n()
+  
+  return (
+    <header>
+      <h1>{t('dashboard.myAccount')}</h1>
+      <nav>
+        <a href="#">{t('dashboard.profile')}</a>
+        <a href="#">{t('dashboard.settings')}</a>
+        <button>{t('dashboard.logOut')}</button>
+      </nav>
+    </header>
+  )
+}
+```
+
+### With Variables
+
+```typescript
+import { useI18n } from '@/locales/client'
+
+export function AccountCard({ account }: { account: Account }) {
+  const t = useI18n()
+  
+  return (
+    <div>
+      <h3>{t('propFirm.configurator.title', {
+        accountNumber: account.accountNumber
+      })}</h3>
+      <p>{t('filters.balanceLabel', {
+        balance: formatCurrency(account.balance)
+      })}</p>
+    </div>
+  )
+}
+```
+
+### Scoped Translations
+
+```typescript
+import { useScopedI18n } from '@/locales/client'
+
+export function TradeTable() {
+  // Get translations scoped to 'trade-table'
+  const t = useScopedI18n('trade-table')
+  
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>{t('instrument')}</th>
+          <th>{t('pnl')}</th>
+          <th>{t('quantity')}</th>
+        </tr>
+      </thead>
+    </table>
+  )
+}
+```
+
+### Changing Locale
+
+```typescript
+import { useChangeLocale, useCurrentLocale } from '@/locales/client'
+
+export function LanguageSelector() {
+  const changeLocale = useChangeLocale()
+  const currentLocale = useCurrentLocale()
+  
+  return (
+    <select
+      value={currentLocale}
+      onChange={(e) => changeLocale(e.target.value)}
+    >
+      <option value="en">English</option>
+      <option value="fr">Français</option>
+      <option value="es">Español</option>
+    </select>
+  )
+}
+```
+
+## Translation Workflow
+
+### Step-by-Step Process
+
+<Steps>
+  <Step title="Identify Untranslated Text">
+    Look for hardcoded strings in components:
+
+    ```typescript
+    // ❌ Bad - hardcoded
+    <button>Delete Trade</button>
+
+    // ✅ Good - translated
+    <button>{t('trade-table.delete')}</button>
+    ```
+  </Step>
+
+  <Step title="Add to English File">
+    Add the translation key to the appropriate English file:
+
+    ```typescript locales/en.ts
+    {
+      "trade-table.delete": "Delete Trade"
+    }
+    ```
+  </Step>
+
+  <Step title="Add to All Other Languages">
+    Add the same key to all other language files:
+
+    ```typescript locales/fr.ts
+    {
+      "trade-table.delete": "Supprimer le trade"
+    }
+    ```
+  </Step>
+
+  <Step title="Use in Component">
+    Import and use the translation:
+
+    ```typescript
+    const t = useI18n()
+    return <button>{t('trade-table.delete')}</button>
+    ```
+  </Step>
+
+  <Step title="Test All Languages">
+    Switch between languages to verify:
+    - Translation appears correctly
+    - No missing keys
+    - Formatting is appropriate
+    - Variables work as expected
+  </Step>
+</Steps>
+
+## Common Patterns
+
+### Nested Objects
+
+```typescript
+export default {
+  "calendar.weekdays": {
+    "sun": "Sun",
+    "mon": "Mon",
+    "tue": "Tue",
+    "wed": "Wed",
+    "thu": "Thu",
+    "fri": "Fri",
+    "sat": "Sat"
+  }
+}
+
+// Usage
+const day = t('calendar.weekdays.mon') // "Mon"
+```
+
+### Complex Translations
+
+```typescript
+// For objects with multiple properties
+"authentication.termsAndPrivacy": {
+  prefix: "By clicking continue, you agree to our",
+  terms: "Terms of Service",
+  and: "and",
+  privacy: "Privacy Policy"
+}
+
+// Usage in component
+const terms = t('authentication.termsAndPrivacy')
+
+return (
+  <p>
+    {terms.prefix} <a>{terms.terms}</a> {terms.and} <a>{terms.privacy}</a>
+  </p>
+)
+```
+
+### Conditional Text
+
+```typescript
+// Translation file
+{
+  "widgets.tags.deleteConfirmTitle": "Delete Tag",
+  "widgets.tags.deleteConfirmDescription": "Are you sure you want to delete the tag '{tag}'? This action cannot be undone."
+}
+
+// Component
+const t = useI18n()
+const tagName = "Mistake"
+
+return (
+  <AlertDialog>
+    <AlertDialogTitle>
+      {t('widgets.tags.deleteConfirmTitle')}
+    </AlertDialogTitle>
+    <AlertDialogDescription>
+      {t('widgets.tags.deleteConfirmDescription', { tag: tagName })}
+    </AlertDialogDescription>
+  </AlertDialog>
+)
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Be Consistent" icon="check">
+    Use consistent terminology across all translations. Create a glossary for key terms.
+  </Card>
+
+  <Card title="Context Matters" icon="message">
+    Provide context for translators. Some words have different meanings in different contexts.
+  </Card>
+
+  <Card title="Keep it Natural" icon="language">
+    Translate meaning, not just words. Make it sound natural in the target language.
+  </Card>
+
+  <Card title="Test Thoroughly" icon="vial">
+    Test translations in the actual UI. Some languages need more space than English.
+  </Card>
+</CardGroup>
+
+### Translation Checklist
+
+- [ ] All new text has translation keys
+- [ ] Keys are descriptive and organized
+- [ ] Variables are properly interpolated
+- [ ] Translations added to all language files
+- [ ] Tested in UI with all languages
+- [ ] No hardcoded strings remain
+- [ ] Pluralization handled correctly
+- [ ] Context provided for ambiguous terms
+
+## Formatting and Locale
+
+### Dates and Times
+
+Deltalytix uses `date-fns` for date formatting:
+
+```typescript
+import { format } from 'date-fns'
+import { enUS, fr } from 'date-fns/locale'
+import { useCurrentLocale } from '@/locales/client'
+
+const currentLocale = useCurrentLocale()
+const dateLocale = currentLocale === 'fr' ? fr : enUS
+
+const formatted = format(date, 'PPP', { locale: dateLocale })
+// EN: January 1, 2026
+// FR: 1 janvier 2026
+```
+
+### Numbers and Currency
+
+```typescript
+import { useCurrentLocale } from '@/locales/client'
+
+const locale = useCurrentLocale()
+
+// Currency formatting
+const formatted = new Intl.NumberFormat(locale, {
+  style: 'currency',
+  currency: 'USD'
+}).format(1234.56)
+// EN: $1,234.56
+// FR: 1 234,56 $US
+
+// Number formatting
+const number = new Intl.NumberFormat(locale).format(1234567)
+// EN: 1,234,567
+// FR: 1 234 567
+```
+
+## Contributing Translations
+
+### Submitting Your Translation
+
+<Steps>
+  <Step title="Create a Branch">
+    ```bash
+    git checkout -b translation/spanish
+    ```
+  </Step>
+
+  <Step title="Add Translation Files">
+    Create all necessary translation files for your language.
+  </Step>
+
+  <Step title="Test Thoroughly">
+    Test all pages and features with your translation.
+  </Step>
+
+  <Step title="Submit Pull Request">
+    Create a PR with:
+    - Clear title: "Add Spanish translation (es)"
+    - Description of what's translated
+    - Screenshots showing the translation in use
+  </Step>
+</Steps>
+
+### PR Checklist for Translations
+
+- [ ] All translation files created
+- [ ] Client and server configs updated
+- [ ] No English text remains in files
+- [ ] Tested in development environment
+- [ ] Screenshots included in PR
+- [ ] No missing translation keys
+- [ ] Formatting appropriate for language
+
+<Note>
+  **Need help?** Ask in our [Discord](https://discord.gg/a5YVF5Ec2n) #translations channel!
+</Note>
+
+## Resources
+
+- [next-international Documentation](https://next-international.vercel.app/)
+- [Intl API Reference](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl)
+- [date-fns Locales](https://date-fns.org/docs/Locale)

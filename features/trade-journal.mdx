@@ -1,0 +1,458 @@
+---
+title: 'Trade Journal'
+description: 'Rich text trade notes, image attachments, video links, tags, and AI-generated insights for comprehensive trade documentation'
+icon: 'book'
+---
+
+## Overview
+
+The Deltalytix Trade Journal goes beyond basic trade logging. It's a comprehensive system for documenting your trades with rich media, organizing with tags, and capturing the context around each trading decision. Combined with the AI chat feature, you can generate insights and identify patterns from your journal entries.
+
+## Trade Table Features
+
+<CardGroup cols={2}>
+  <Card title="Inline Editing" icon="pen">
+    Click any cell to edit directly in the table. Changes are saved instantly to the cloud.
+  </Card>
+  <Card title="Rich Text Comments" icon="align-left">
+    Add formatted notes with **bold**, *italic*, lists, and more using the built-in editor.
+  </Card>
+  <Card title="Image Attachments" icon="image">
+    Upload trade screenshots, chart images, or any visual documentation directly to trades.
+  </Card>
+  <Card title="Video Links" icon="video">
+    Attach video recordings of your trades from platforms like Loom or YouTube.
+  </Card>
+</CardGroup>
+
+## Rich Text Editor
+
+The trade comment editor (from components/tiptap-editor.tsx) supports:
+
+### Text Formatting
+
+- **Bold**, *Italic*, ~~Strikethrough~~
+- Headings (H1, H2, H3)
+- Bullet lists and numbered lists
+- Blockquotes
+- Code blocks
+- Horizontal rules
+
+### Interactive Elements
+
+- Hyperlinks with custom text
+- @ mentions (coming soon)
+- Emoji picker 😊 📈 💰
+- Color highlighting
+
+### Structure
+
+- Tables with resizable columns
+- Nested lists
+- Multiple paragraphs
+- Line breaks and spacing
+
+<Tip>
+Use markdown shortcuts for faster formatting:
+- Type `**text**` for bold
+- Type `- ` or `* ` to start a bullet list
+- Type `1. ` to start a numbered list
+- Type `# ` for heading 1, `## ` for heading 2, etc.
+</Tip>
+
+## Adding Trade Comments
+
+<Steps>
+  <Step title="Open Trade Table">
+    Navigate to the **Table** tab on your dashboard or add the Trade Table Review widget to your custom layout.
+  </Step>
+  
+  <Step title="Locate Comment Column">
+    The Comment column may be hidden by default. Click the column settings icon and enable the **Comment** column.
+  </Step>
+  
+  <Step title="Click Comment Cell">
+    Click on the comment cell for any trade. A rich text editor will appear.
+  </Step>
+  
+  <Step title="Write Your Note">
+    Document your trade:
+    - Setup/pattern you traded
+    - Entry/exit reasoning
+    - Emotions during the trade
+    - What you learned
+    - What you'd do differently
+  </Step>
+  
+  <Step title="Format Text">
+    Use the formatting toolbar or markdown shortcuts to structure your notes with headings, lists, and emphasis.
+  </Step>
+  
+  <Step title="Save Automatically">
+    Your comment is saved automatically as you type. You'll see a saved indicator when complete.
+  </Step>
+</Steps>
+
+## Image Attachments
+
+From the trade table (dashboard/components/tables/trade-image-editor.tsx):
+
+### Adding Images
+
+<Steps>
+  <Step title="Click Image Column">
+    Locate the image column in your trade table (enable it in column settings if hidden).
+  </Step>
+  
+  <Step title="Upload Image">
+    Click the image cell and select **Upload Image** or drag and drop an image file.
+  </Step>
+  
+  <Step title="Supported Formats">
+    Upload screenshots in PNG, JPG, JPEG, GIF, or WebP format. Maximum file size: 5MB.
+  </Step>
+  
+  <Step title="View Gallery">
+    Click any image thumbnail to open the image gallery viewer with zoom and navigation.
+  </Step>
+</Steps>
+
+### Image Best Practices
+
+<Tip>
+**Annotate your screenshots** before uploading. Mark entry points, stop losses, and profit targets directly on the chart for future reference.
+</Tip>
+
+**What to Capture:**
+- Entry setup chart
+- Exit moment chart
+- Full context chart showing multiple timeframes
+- Order flow or DOM screenshots
+- Platform-specific indicators
+
+**Organization Tips:**
+- Name image files descriptively before upload (e.g., `ES-long-support-bounce-2024-01-15.png`)
+- Upload multiple angles of the same trade
+- Include before, during, and after screenshots
+
+## Video Links
+
+From dashboard/components/tables/trade-video-url.tsx:
+
+### Attaching Videos
+
+<Steps>
+  <Step title="Record Your Trade">
+    Use screen recording software (OBS, Loom, SnagIt) to capture your trading screen during execution.
+  </Step>
+  
+  <Step title="Upload to Platform">
+    Upload your video to:
+    - YouTube (unlisted or private)
+    - Loom
+    - Vimeo
+    - Google Drive (with link sharing enabled)
+  </Step>
+  
+  <Step title="Copy Video URL">
+    Copy the shareable link from your video hosting platform.
+  </Step>
+  
+  <Step title="Add to Trade">
+    In the trade table, click the video URL cell and paste your link. The link is automatically saved.
+  </Step>
+  
+  <Step title="Playback">
+    Click the video link cell to open a preview player or click "Open in new tab" to view the full video.
+  </Step>
+</Steps>
+
+<Warning>
+Make sure video links are accessible. Private YouTube videos won't play unless you're logged into the same Google account.
+</Warning>
+
+## Trade Tags
+
+From dashboard/components/tables/trade-tag.tsx and dashboard/components/filters/tag-widget.tsx:
+
+### Tag System
+
+Tags help you categorize and filter trades by:
+- Strategy type (breakout, reversal, trend-following)
+- Setup name (3-bar pullback, support bounce)
+- Market condition (trending, ranging, volatile)
+- Session (London open, US open, after-hours)
+- Quality rating (A+ setup, B setup, revenge trade)
+- Outcome (planned exit, stopped out, target hit)
+
+### Creating Tags
+
+<Steps>
+  <Step title="Access Tag Cell">
+    Click on the tags column in any trade row.
+  </Step>
+  
+  <Step title="Type New Tag">
+    Start typing a new tag name. The dropdown will show existing matching tags.
+  </Step>
+  
+  <Step title="Add or Create">
+    - Select an existing tag from the dropdown
+    - Or press Enter to create a new tag
+  </Step>
+  
+  <Step title="Multiple Tags">
+    Add multiple tags to a single trade by repeating the process. There's no limit to tags per trade.
+  </Step>
+</Steps>
+
+### Tag Widget
+
+The Tag Widget (widget-registry.tsx:574-582) provides:
+- Visual tag list with trade counts
+- Quick filter by clicking any tag
+- Tag management (rename, delete, merge)
+- Tag color customization
+- Most-used tags at the top
+
+**Using Tags for Analysis:**
+
+1. **Strategy Performance** - Tag all trades by strategy name, then filter to see which strategies work best
+2. **Setup Quality** - Grade your setups (A, B, C) and compare win rates
+3. **Market Conditions** - Tag trending vs ranging markets to identify your edge
+4. **Time-Based Tags** - Tag overnight holds, same-day closes, etc.
+
+## Bulk Operations
+
+From dashboard/components/tables/bulk-edit-panel.tsx:
+
+### Multi-Trade Editing
+
+<Steps>
+  <Step title="Select Trades">
+    Click the checkbox at the start of each row to select multiple trades. Or click the header checkbox to select all visible trades.
+  </Step>
+  
+  <Step title="Open Bulk Panel">
+    A bulk edit panel appears at the bottom of the table showing selected count.
+  </Step>
+  
+  <Step title="Apply Changes">
+    Bulk operations available:
+    - Add tag to all selected trades
+    - Remove tag from all selected trades
+    - Delete all selected trades (with confirmation)
+    - Update instrument for selected trades
+  </Step>
+  
+  <Step title="Confirm">
+    Review the changes and click **Apply** to execute. Changes affect all selected trades simultaneously.
+  </Step>
+</Steps>
+
+<Warning>
+Bulk delete is permanent and cannot be undone. Make sure you've selected the correct trades before confirming deletion.
+</Warning>
+
+## Column Customization
+
+From dashboard/components/tables/trade-table-review.tsx:
+
+### Available Columns
+
+The trade table includes 30+ columns:
+
+**Basic Trade Data:**
+- Date/Time (editable)
+- Instrument/Symbol (editable)
+- Side (Long/Short)
+- Quantity/Contracts
+- Entry Price
+- Exit Price
+- P&L (Net/Gross)
+- Commission
+
+**Calculated Fields:**
+- Ticks Won/Lost
+- Points Won/Lost
+- Position Time
+- Win/Loss/BE indicator
+- P&L %
+- Account Balance
+
+**Journal Fields:**
+- Comment (rich text)
+- Tags (multiple)
+- Images (gallery)
+- Video URL
+- Rating/Quality
+
+**Metadata:**
+- Account Number
+- Order ID
+- Import Source
+- Created Date
+- Modified Date
+
+### Configuring Columns
+
+<Steps>
+  <Step title="Open Column Settings">
+    Click the column configuration icon (grid icon) in the table toolbar.
+  </Step>
+  
+  <Step title="Toggle Visibility">
+    Check or uncheck columns to show/hide them in the table.
+  </Step>
+  
+  <Step title="Reorder Columns">
+    Drag column names in the settings dialog to reorder them.
+  </Step>
+  
+  <Step title="Resize Columns">
+    Drag column borders in the table to adjust width. Width is saved per user.
+  </Step>
+  
+  <Step title="Save Configuration">
+    Your column settings are saved automatically and sync across devices.
+  </Step>
+</Steps>
+
+<Tip>
+**Recommended columns for journaling:**
+1. Date/Time
+2. Instrument
+3. Side
+4. P&L
+5. Ticks
+6. Comment
+7. Tags
+8. Images
+</Tip>
+
+## Mindset Journal
+
+From dashboard/components/mindset/mindset-widget.tsx and dashboard/components/mindset/journaling.tsx:
+
+The Mindset Widget provides daily journaling beyond individual trades:
+
+### Daily Journal Features
+
+**Emotion Tracking** (from mindset/emotion-selector.tsx)
+- Rate your emotional state: 0 (worst) to 100 (best)
+- Visualized with emoji slider
+- Correlate emotions with trading performance
+
+**Day Tags** (from mindset/day-tag-selector.tsx)
+- Tag entire trading days (e.g., "focused", "distracted", "confident")
+- Apply day tags to all trades from that day
+- Identify patterns between mindset and results
+
+**News Impact** (from mindset/news-impact.tsx)
+- Link trades to major financial news events
+- Understand how news affects your trading
+- Avoid trading during high-impact news if it hurts performance
+
+**Daily Summary**
+- Write end-of-day reflections
+- Track goals and progress
+- Note external factors (sleep quality, life stress)
+
+### Using the Mindset Widget
+
+<Steps>
+  <Step title="Add Widget">
+    Add the **Mindset Widget** to your dashboard from the widget menu.
+  </Step>
+  
+  <Step title="Select Date">
+    Use the calendar sidebar to navigate to any trading day.
+  </Step>
+  
+  <Step title="Set Emotion">
+    Drag the emotion slider to rate your pre-trading or post-trading emotional state.
+  </Step>
+  
+  <Step title="Add Day Tags">
+    Select or create tags that describe your day (focused, tired, anxious, confident).
+  </Step>
+  
+  <Step title="Write Journal Entry">
+    Use the rich text editor to document:
+    - How you felt before trading
+    - What went well
+    - What went poorly
+    - Lessons learned
+    - Goals for tomorrow
+  </Step>
+  
+  <Step title="Review Timeline">
+    The hourly timeline shows all trades from that day with P&L markers. Click any trade to jump to it in the table.
+  </Step>
+</Steps>
+
+## AI-Generated Insights
+
+The AI Chat Widget (dashboard/components/chat/chat.tsx) can analyze your journal:
+
+**Ask Questions Like:**
+- "What patterns do you see in my losing trades?"
+- "Which setups have the highest win rate?"
+- "Show me my performance on days tagged 'distracted'"
+- "Compare my trending vs ranging market performance"
+- "What's my average P&L on trades with images attached?" (well-documented trades)
+
+See [AI Insights](/features/ai-insights) for more on AI capabilities.
+
+## Export Your Journal
+
+Export your entire trade journal:
+
+1. Navigate to **Data Management**
+2. Select **Export Trades**
+3. Choose export format:
+   - **CSV** - Basic fields only, no rich text
+   - **JSON** - Complete data including comments and tags
+   - **Excel** - Formatted spreadsheet with pivot tables
+4. Download file
+
+Exported data includes:
+- All trade data
+- Comments (plain text in CSV, rich text in JSON)
+- Tag lists
+- Image URLs
+- Video URLs
+- Mindset journal entries (if selected)
+
+## Best Practices
+
+<Tip>
+**Document immediately** after closing a trade while the context is fresh. Set a rule: no new trade until the previous one is documented.
+</Tip>
+
+<Tip>
+**Focus on process, not outcome.** Journal what you did right or wrong, not just whether you made money. A losing trade with perfect execution is still a good trade.
+</Tip>
+
+<Tip>
+**Be honest.** Your journal is for you. Document mistakes, emotional reactions, and rule breaks. This data is invaluable for improvement.
+</Tip>
+
+<Tip>
+**Review regularly.** Set aside time each week to review your journal entries. Look for patterns you missed in the moment.
+</Tip>
+
+<Warning>
+Avoid generic comments like "good trade" or "bad trade." Be specific: "Waited for confirmation candle as planned" or "Entered too early, before support test."
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="AI Insights" icon="brain" href="/features/ai-insights">
+    Use AI to analyze your journal and find patterns
+  </Card>
+  <Card title="Filters & Search" icon="filter" href="/features/analytics#filtering-and-segmentation">
+    Learn advanced filtering to segment journal entries
+  </Card>
+</CardGroup>

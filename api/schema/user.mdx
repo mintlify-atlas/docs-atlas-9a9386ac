@@ -1,0 +1,391 @@
+---
+title: 'User, Profile & Settings Schemas'
+description: 'User model with profile settings, dashboard layouts, and synchronization'
+---
+
+## User Model
+
+The `User` model is the central entity representing a Deltalytix user with authentication, preferences, and relationships to all user-owned data.
+
+### Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the user
+  - **Constraint**: Primary key
+  - **Default**: Auto-generated CUID
+</ParamField>
+
+<ParamField path="email" type="String" required>
+  User's email address
+  - **Constraint**: Unique
+  - **Indexed**: Yes (performance optimization)
+  - Used for authentication and notifications
+</ParamField>
+
+<ParamField path="auth_user_id" type="String" required>
+  External authentication provider user ID
+  - **Constraint**: Unique
+  - Links to authentication service (e.g., Auth0, Clerk)
+</ParamField>
+
+<ParamField path="isFirstConnection" type="Boolean" required>
+  Whether this is the user's first login
+  - **Default**: true
+  - Used to trigger onboarding flows
+</ParamField>
+
+<ParamField path="etpToken" type="String">
+  Token for ETP (External Trading Platform) integration
+  - Optional field for third-party integrations
+</ParamField>
+
+<ParamField path="isBeta" type="Boolean" required>
+  Whether the user has beta access to new features
+  - **Default**: false
+</ParamField>
+
+<ParamField path="language" type="String" required>
+  User's preferred language
+  - **Default**: "en"
+  - ISO language code (e.g., "en", "fr", "es")
+</ParamField>
+
+<ParamField path="thorToken" type="String">
+  Token for Thor integration
+  - Optional field for Thor platform access
+</ParamField>
+
+### Relationships
+
+The User model has extensive relationships with other entities:
+
+<ParamField path="accounts" type="Account[]">
+  All trading accounts owned by the user
+  - **One-to-Many**: One user can have multiple accounts
+</ParamField>
+
+<ParamField path="businesses" type="Business[]">
+  All businesses created by the user
+  - **One-to-Many**: One user can own multiple businesses
+</ParamField>
+
+<ParamField path="teams" type="Team[]">
+  All teams created by the user
+  - **One-to-Many**: One user can create multiple teams
+</ParamField>
+
+<ParamField path="teamSubscriptions" type="TeamSubscription[]">
+  Team subscriptions associated with the user
+  - **One-to-Many**: Multiple team subscriptions possible
+</ParamField>
+
+<ParamField path="comments" type="Comment[]">
+  All comments made by the user
+  - **One-to-Many**: Users can make multiple comments
+</ParamField>
+
+<ParamField path="dashboardLayout" type="DashboardLayout">
+  User's custom dashboard layout
+  - **One-to-One**: Each user has one dashboard layout
+</ParamField>
+
+<ParamField path="groups" type="Group[]">
+  Account groups created by the user
+  - **One-to-Many**: Users can organize accounts into multiple groups
+</ParamField>
+
+<ParamField path="moods" type="Mood[]">
+  Mood journal entries by the user
+  - **One-to-Many**: Daily mood tracking entries
+</ParamField>
+
+<ParamField path="notifications" type="Notification[]">
+  Notifications for the user
+  - **One-to-Many**: Users receive multiple notifications
+</ParamField>
+
+<ParamField path="orders" type="Order[]">
+  Trading orders placed by the user
+  - **One-to-Many**: Users can place multiple orders
+</ParamField>
+
+<ParamField path="posts" type="Post[]">
+  Feature requests, bug reports, and discussions posted by the user
+  - **One-to-Many**: Users can create multiple posts
+</ParamField>
+
+<ParamField path="subscriptions" type="Subscription">
+  Individual subscription for the user
+  - **One-to-One**: Each user has at most one individual subscription
+</ParamField>
+
+<ParamField path="synchronizations" type="Synchronization[]">
+  Account synchronization records
+  - **One-to-Many**: Multiple sync configurations per user
+</ParamField>
+
+<ParamField path="tags" type="Tag[]">
+  Custom tags created by the user
+  - **One-to-Many**: Users can create multiple tags for organization
+</ParamField>
+
+<ParamField path="votes" type="Vote[]">
+  Votes on feature requests and discussions
+  - **One-to-Many**: Users can vote on multiple posts
+</ParamField>
+
+<ParamField path="businessSubscriptions" type="BusinessSubscription[]">
+  Business subscriptions owned by the user
+  - **One-to-Many**: Multiple business subscriptions possible
+</ParamField>
+
+<ParamField path="referral" type="Referral">
+  Referral information for the user
+  - **One-to-One**: Each user has at most one referral record
+</ParamField>
+
+### Indexes
+
+- `email` - Fast lookup and authentication by email
+
+---
+
+## DashboardLayout Model
+
+Stores customized dashboard widget layouts for desktop and mobile views.
+
+### Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the layout
+  - **Constraint**: Primary key
+  - **Default**: Auto-generated UUID
+</ParamField>
+
+<ParamField path="userId" type="String" required>
+  ID of the user who owns this layout
+  - **Constraint**: Unique (one layout per user)
+  - **Foreign Key**: References `User.auth_user_id` with cascade delete
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Timestamp when the layout was created
+  - **Default**: Current timestamp
+</ParamField>
+
+<ParamField path="updatedAt" type="DateTime" required>
+  Timestamp when the layout was last updated
+  - **Auto-updated**: Updates automatically on modification
+</ParamField>
+
+<ParamField path="desktop" type="Json" required>
+  Desktop layout configuration
+  - **Default**: Empty array "[]"
+  - JSON structure defining widget positions and sizes
+</ParamField>
+
+<ParamField path="mobile" type="Json" required>
+  Mobile layout configuration
+  - **Default**: Empty array "[]"
+  - JSON structure defining widget positions for mobile
+</ParamField>
+
+### Indexes
+
+- `userId` - Fast lookup of layout by user
+
+### Relationships
+
+<ParamField path="user" type="User" required>
+  The user who owns this layout
+  - **Foreign Key**: `userId` → `User.auth_user_id`
+  - **Delete Behavior**: Cascade
+</ParamField>
+
+---
+
+## Synchronization Model
+
+Manages automated synchronization of trading data from external platforms.
+
+### Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the sync record
+  - **Constraint**: Primary key
+  - **Default**: Auto-generated UUID
+</ParamField>
+
+<ParamField path="userId" type="String" required>
+  ID of the user who owns this sync
+  - **Foreign Key**: References `User.id` with cascade delete
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="service" type="String" required>
+  Name of the external service
+  - **Indexed**: Yes
+  - Examples: "TopstepTrader", "Rithmic", "TradeStation"
+</ParamField>
+
+<ParamField path="accountId" type="String" required>
+  External account identifier
+  - Account ID on the external platform
+</ParamField>
+
+<ParamField path="lastSyncedAt" type="DateTime" required>
+  Timestamp of the last successful sync
+  - Used to determine incremental sync windows
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Timestamp when the sync was created
+  - **Default**: Current timestamp
+</ParamField>
+
+<ParamField path="updatedAt" type="DateTime" required>
+  Timestamp when the sync was last updated
+  - **Auto-updated**: Updates automatically on modification
+</ParamField>
+
+<ParamField path="token" type="String">
+  OAuth or API token for the service
+  - Encrypted access token
+</ParamField>
+
+<ParamField path="tokenExpiresAt" type="DateTime">
+  Expiration time for the token
+  - Used to trigger token refresh
+</ParamField>
+
+<ParamField path="dailySyncTime" type="DateTime">
+  Scheduled time for daily automatic sync
+  - Optional field for scheduled syncs
+</ParamField>
+
+### Indexes
+
+- `userId` - Fast lookup of syncs by user
+- `service` - Filter syncs by service type
+
+### Unique Constraints
+
+- Combination of `userId`, `service`, and `accountId` must be unique (prevents duplicate sync configurations)
+
+### Relationships
+
+<ParamField path="user" type="User" required>
+  The user who owns this synchronization
+  - **Foreign Key**: `userId` → `User.id`
+  - **Delete Behavior**: Cascade
+</ParamField>
+
+---
+
+## Notification Model
+
+Stores user notifications for important events and updates.
+
+### Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the notification
+  - **Constraint**: Primary key
+  - **Default**: Auto-generated CUID
+</ParamField>
+
+<ParamField path="userId" type="String" required>
+  ID of the user who receives this notification
+  - **Foreign Key**: References `User.id` with cascade delete
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="title" type="String" required>
+  Notification title
+  - Brief summary of the notification
+</ParamField>
+
+<ParamField path="description" type="String" required>
+  Detailed notification message
+  - Full notification content
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Timestamp when the notification was created
+  - **Default**: Current timestamp
+</ParamField>
+
+<ParamField path="readAt" type="DateTime">
+  Timestamp when the notification was read
+  - `null` indicates unread notification
+</ParamField>
+
+### Indexes
+
+- `userId` - Fast lookup of notifications by user
+
+### Relationships
+
+<ParamField path="user" type="User" required>
+  The user who receives this notification
+  - **Foreign Key**: `userId` → `User.id`
+  - **Delete Behavior**: Cascade
+</ParamField>
+
+---
+
+## Referral Model
+
+Tracks referral program participation and referred users.
+
+### Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the referral record
+  - **Constraint**: Primary key
+  - **Default**: Auto-generated UUID
+</ParamField>
+
+<ParamField path="userId" type="String" required>
+  ID of the user who owns this referral
+  - **Constraint**: Unique (one referral record per user)
+  - **Foreign Key**: References `User.id` with cascade delete
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="slug" type="String" required>
+  Unique referral slug/code
+  - **Constraint**: Unique
+  - **Indexed**: Yes
+  - Used in referral URLs
+</ParamField>
+
+<ParamField path="referredUserIds" type="String[]" required>
+  Array of user IDs who signed up via this referral
+  - **Default**: Empty array
+  - Tracks all successful referrals
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Timestamp when the referral was created
+  - **Default**: Current timestamp
+</ParamField>
+
+<ParamField path="updatedAt" type="DateTime" required>
+  Timestamp when the referral was last updated
+  - **Auto-updated**: Updates automatically on modification
+</ParamField>
+
+### Indexes
+
+- `userId` - Fast lookup by user
+- `slug` - Fast lookup by referral code
+
+### Relationships
+
+<ParamField path="user" type="User" required>
+  The user who owns this referral
+  - **Foreign Key**: `userId` → `User.id`
+  - **Delete Behavior**: Cascade
+</ParamField>

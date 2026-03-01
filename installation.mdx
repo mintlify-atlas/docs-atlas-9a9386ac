@@ -1,0 +1,709 @@
+---
+title: Self-Hosting Installation
+description: Deploy Deltalytix on your own infrastructure with Docker, environment configuration, and database setup
+---
+
+## Overview
+
+This guide covers self-hosting Deltalytix on your own infrastructure. You'll learn how to set up the database, configure environment variables, and deploy with Docker.
+
+<Warning>
+  Self-hosting requires managing your own infrastructure, security, and backups. For a managed solution, use [deltalytix.app](https://deltalytix.app).
+</Warning>
+
+## Prerequisites
+
+Before you begin, ensure you have:
+
+<CardGroup cols={2}>
+  <Card title="Node.js 20+" icon="node-js">
+    Or Bun (recommended for better performance)
+  </Card>
+  <Card title="PostgreSQL 16" icon="database">
+    Or use the included Docker Compose setup
+  </Card>
+  <Card title="Docker & Docker Compose" icon="docker">
+    For containerized deployment
+  </Card>
+  <Card title="Git" icon="git">
+    To clone the repository
+  </Card>
+</CardGroup>
+
+### Required External Services
+
+You'll need accounts and API keys for:
+
+- **Supabase** - Authentication and real-time features ([free tier available](https://supabase.com))
+- **OpenAI** - AI-powered insights and field mapping ([get API key](https://platform.openai.com))
+- **Stripe** - Payment processing for subscriptions ([create account](https://stripe.com))
+- **Discord** - OAuth authentication ([developer portal](https://discord.com/developers))
+- **Resend** (optional) - Email notifications ([sign up](https://resend.com))
+
+<Note>
+  All services offer free tiers suitable for development and small deployments.
+</Note>
+
+## Installation Steps
+
+<Steps>
+  <Step title="Clone the Repository">
+    ```bash
+    git clone https://github.com/hugodemenez/deltalytix.git
+    cd deltalytix
+    ```
+  </Step>
+  
+  <Step title="Install Dependencies">
+    Using Bun (recommended):
+    ```bash
+    bun install
+    ```
+    
+    Or using npm:
+    ```bash
+    npm install
+    ```
+    
+    <Tip>
+      Bun is significantly faster for installation and development. Install it with:
+      ```bash
+      curl -fsSL https://bun.sh/install | bash
+      ```
+    </Tip>
+  </Step>
+  
+  <Step title="Configure Environment Variables">
+    Create a `.env.local` file in the root directory:
+    
+    ```bash
+    cp .env.example .env.local
+    ```
+    
+    See the [Environment Configuration](#environment-configuration) section below for detailed setup.
+  </Step>
+  
+  <Step title="Set Up PostgreSQL Database">
+    <Tabs>
+      <Tab title="Docker Compose (Recommended)">
+        The easiest way to get started:
+        
+        ```bash
+        # Start PostgreSQL container
+        docker-compose up db -d
+        
+        # Wait for database to be ready
+        docker-compose logs -f db
+        ```
+        
+        The database will be available at:
+        ```
+        postgresql://devuser:devpass@localhost:5432/deltalytix_dev
+        ```
+      </Tab>
+      
+      <Tab title="Existing PostgreSQL">
+        If you have an existing PostgreSQL instance:
+        
+        1. Create a new database:
+        ```sql
+        CREATE DATABASE deltalytix;
+        ```
+        
+        2. Update your `.env.local` with the connection string:
+        ```bash
+        DATABASE_URL="postgresql://username:password@host:5432/deltalytix"
+        DIRECT_URL="postgresql://username:password@host:5432/deltalytix"
+        ```
+      </Tab>
+      
+      <Tab title="Supabase">
+        Using Supabase's managed PostgreSQL:
+        
+        1. Create a new Supabase project
+        2. Get your connection strings from **Settings** → **Database**
+        3. Add to `.env.local`:
+        
+        ```bash
+        # Transaction pooler (for edge functions)
+        DATABASE_URL="postgresql://postgres.xxx:[password]@aws-0-us-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
+        
+        # Session pooler (for migrations)
+        DIRECT_URL="postgresql://postgres.xxx:[password]@aws-0-us-east-1.pooler.supabase.com:5432/postgres"
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+  
+  <Step title="Run Database Migrations">
+    Initialize the database schema:
+    
+    ```bash
+    # Generate Prisma client
+    npx prisma generate
+    
+    # Run migrations
+    npx prisma migrate deploy
+    ```
+    
+    For development with auto-migration:
+    ```bash
+    npx prisma migrate dev
+    ```
+    
+    <Warning>
+      Always use `migrate deploy` in production. `migrate dev` is for development only.
+    </Warning>
+  </Step>
+  
+  <Step title="Start Development Server">
+    ```bash
+    # With Bun
+    bun dev
+    
+    # Or with npm
+    npm run dev
+    ```
+    
+    Open [http://localhost:3000](http://localhost:3000) to view the application.
+  </Step>
+</Steps>
+
+## Environment Configuration
+
+Configure your `.env.local` file with the following variables:
+
+### Database Configuration
+
+```bash
+# PostgreSQL connection strings
+DATABASE_URL="postgresql://username:password@host:port/database?pgbouncer=true&connection_limit=1"
+DIRECT_URL="postgresql://username:password@host:port/database"
+```
+
+<Accordion title="Why two database URLs?">
+  - **DATABASE_URL** - Connection pooler for serverless/edge functions (uses pgbouncer)
+  - **DIRECT_URL** - Direct connection for migrations and admin operations
+  
+  If you're not using connection pooling, both can be the same URL.
+</Accordion>
+
+### Supabase Configuration
+
+```bash
+# Get these from: Supabase Dashboard → Settings → API
+NEXT_PUBLIC_SUPABASE_URL="https://xxxxx.supabase.co"
+NEXT_PUBLIC_SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+<Steps>
+  <Step title="Create Supabase Project">
+    1. Go to [supabase.com](https://supabase.com) and create a new project
+    2. Wait for the database to provision (~2 minutes)
+  </Step>
+  
+  <Step title="Configure Authentication">
+    Navigate to **Authentication** → **Providers**:
+    
+    1. Enable **Discord** provider
+    2. Add your Discord OAuth credentials (see Discord section below)
+    3. Enable **Email** provider if you want email/password auth
+  </Step>
+  
+  <Step title="Set Up Storage">
+    Create storage buckets for user uploads:
+    
+    1. Go to **Storage** → **Create bucket**
+    2. Create buckets:
+       - `trade-images` - For trade screenshots
+       - `journal-images` - For journal entries
+    3. Configure public access policies as needed
+  </Step>
+</Steps>
+
+### Discord OAuth Setup
+
+```bash
+DISCORD_ID="your_application_client_id"
+DISCORD_SECRET="your_application_client_secret"
+REDIRECT_URL="http://localhost:3000/api/auth/callback"
+```
+
+<Steps>
+  <Step title="Create Discord Application">
+    1. Visit [Discord Developer Portal](https://discord.com/developers/applications)
+    2. Click **New Application**
+    3. Give it a name (e.g., "Deltalytix Local")
+  </Step>
+  
+  <Step title="Configure OAuth2">
+    1. Go to **OAuth2** → **General**
+    2. Add redirect URI:
+       - Development: `http://localhost:3000/api/auth/callback`
+       - Production: `https://yourdomain.com/api/auth/callback`
+    3. Copy **Client ID** and **Client Secret**
+  </Step>
+  
+  <Step title="Set Required Scopes">
+    In **OAuth2** → **URL Generator**, enable:
+    - `identify` - Access user's basic profile
+    - `email` - Access user's email address
+  </Step>
+</Steps>
+
+### OpenAI Configuration
+
+```bash
+OPENAI_API_KEY="sk-proj-xxxxxxxxxxxx"
+```
+
+Get your API key from [platform.openai.com](https://platform.openai.com/api-keys).
+
+<Note>
+  AI features use GPT-4 for best results. Expect ~$0.01-0.05 per analysis depending on trade volume.
+</Note>
+
+### Stripe Configuration
+
+```bash
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_xxxxxxxxxxxx"
+STRIPE_SECRET_KEY="sk_test_xxxxxxxxxxxx"
+STRIPE_WEBHOOK_SECRET="whsec_xxxxxxxxxxxx"
+```
+
+<Steps>
+  <Step title="Create Stripe Account">
+    Sign up at [stripe.com](https://stripe.com) and complete verification.
+  </Step>
+  
+  <Step title="Get API Keys">
+    From your Stripe Dashboard:
+    1. Go to **Developers** → **API keys**
+    2. Copy **Publishable key** and **Secret key**
+    3. Use test keys for development
+  </Step>
+  
+  <Step title="Set Up Webhook">
+    1. Go to **Developers** → **Webhooks**
+    2. Add endpoint: `https://yourdomain.com/api/stripe/webhook`
+    3. Select events to listen for:
+       - `checkout.session.completed`
+       - `customer.subscription.updated`
+       - `customer.subscription.deleted`
+       - `invoice.payment_succeeded`
+       - `invoice.payment_failed`
+    4. Copy the **Signing secret**
+    
+    <Tip>
+      For local testing, use [Stripe CLI](https://stripe.com/docs/stripe-cli):
+      ```bash
+      stripe listen --forward-to localhost:3000/api/stripe/webhook
+      ```
+    </Tip>
+  </Step>
+  
+  <Step title="Create Products">
+    In **Products** → **Add product**, create your subscription tiers:
+    
+    - Individual plan (e.g., $29/month)
+    - Team plan (e.g., $99/month)
+    - Business plan (e.g., $299/month)
+  </Step>
+</Steps>
+
+### Security & Optional Services
+
+```bash
+# Encryption key for sensitive data (32+ random characters)
+ENCRYPTION_KEY="your-secure-random-encryption-key-here"
+
+# Email service (optional, for notifications)
+RESEND_API_KEY="re_xxxxxxxxxxxx"
+SUPPORT_EMAIL="support@yourdomain.com"
+SUPPORT_TEAM_EMAIL="team@yourdomain.com"
+
+# GitHub integration (optional, for update notifications)
+GITHUB_TOKEN="ghp_xxxxxxxxxxxx"
+NEXT_PUBLIC_REPO_OWNER="hugodemenez"
+NEXT_PUBLIC_REPO_NAME="deltalytix"
+
+# Community
+NEXT_PUBLIC_DISCORD_INVITATION="https://discord.gg/your-invite-link"
+```
+
+<Accordion title="Generate a secure encryption key">
+  ```bash
+  # On Linux/macOS
+  openssl rand -base64 32
+  
+  # Or using Node.js
+  node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+  ```
+</Accordion>
+
+## Docker Deployment
+
+For production deployment with Docker:
+
+<Steps>
+  <Step title="Review Docker Compose Configuration">
+    The included `docker-compose.yml` sets up:
+    
+    - **PostgreSQL 16** database with persistent storage
+    - **Database migrations** service
+    - **Next.js application** with Bun runtime
+    
+    ```yaml docker-compose.yml
+    services:
+      db:
+        image: postgres:16
+        environment:
+          POSTGRES_USER: ${POSTGRES_USER:-devuser}
+          POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpass}
+          POSTGRES_DB: ${POSTGRES_DB:-deltalytix_dev}
+        volumes:
+          - deltalytix-postgres:/var/lib/postgresql/data
+      
+      migrate:
+        image: oven/bun:1
+        depends_on:
+          db:
+            condition: service_healthy
+        command: sh -c "bun i prisma pg@latest && bunx prisma migrate deploy"
+      
+      app:
+        build:
+          context: .
+          dockerfile: Dockerfile.bun
+        ports:
+          - "3000:3000"
+        depends_on:
+          migrate:
+            condition: service_completed_successfully
+    ```
+  </Step>
+  
+  <Step title="Create Production Environment File">
+    Create a `.env` file (not `.env.local`) with your production values:
+    
+    ```bash
+    # Database (internal Docker network)
+    POSTGRES_USER=deltalytix
+    POSTGRES_PASSWORD=your-secure-password-here
+    POSTGRES_DB=deltalytix_production
+    
+    # Application
+    DATABASE_URL=postgresql://deltalytix:your-password@db:5432/deltalytix_production
+    NEXT_PUBLIC_APP_URL=https://yourdomain.com
+    
+    # ... rest of your production environment variables
+    ```
+    
+    <Warning>
+      Never commit `.env` to version control. Add it to `.gitignore`.
+    </Warning>
+  </Step>
+  
+  <Step title="Build and Deploy">
+    ```bash
+    # Build the application
+    docker-compose build
+    
+    # Start all services
+    docker-compose up -d
+    
+    # View logs
+    docker-compose logs -f app
+    
+    # Check service status
+    docker-compose ps
+    ```
+    
+    The application will be available at `http://localhost:3000`.
+  </Step>
+  
+  <Step title="Set Up Reverse Proxy (Production)">
+    For production, use nginx or Caddy as a reverse proxy:
+    
+    <CodeGroup>
+    ```nginx nginx.conf
+    server {
+        listen 80;
+        server_name yourdomain.com;
+        
+        location / {
+            proxy_pass http://localhost:3000;
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection 'upgrade';
+            proxy_set_header Host $host;
+            proxy_cache_bypass $http_upgrade;
+        }
+    }
+    ```
+    
+    ```caddyfile Caddyfile
+    yourdomain.com {
+        reverse_proxy localhost:3000
+    }
+    ```
+    </CodeGroup>
+  </Step>
+</Steps>
+
+## Database Management
+
+### Viewing Data with Prisma Studio
+
+```bash
+# Start Prisma Studio (GUI database browser)
+npx prisma studio
+```
+
+This opens a web interface at `http://localhost:5555` where you can:
+- View and edit database records
+- Test queries
+- Explore relationships
+
+### Creating Database Backups
+
+```bash
+# Backup PostgreSQL database
+docker-compose exec db pg_dump -U deltalytix deltalytix_production > backup_$(date +%Y%m%d).sql
+
+# Restore from backup
+docker-compose exec -T db psql -U deltalytix deltalytix_production < backup_20260301.sql
+```
+
+<Warning>
+  Schedule automated backups for production. Consider using managed database services like Supabase or AWS RDS for automatic backups.
+</Warning>
+
+### Schema Migrations
+
+When updating Deltalytix, you may need to run new migrations:
+
+```bash
+# Pull latest changes
+git pull origin main
+
+# Install dependencies
+bun install
+
+# Run new migrations
+npx prisma migrate deploy
+
+# Restart the application
+docker-compose restart app
+```
+
+## Monitoring & Maintenance
+
+### Health Checks
+
+Monitor your deployment with health check endpoints:
+
+```bash
+# Check application health
+curl http://localhost:3000/api/health
+
+# Check database connection
+curl http://localhost:3000/api/health/db
+```
+
+### Logs
+
+```bash
+# View application logs
+docker-compose logs -f app
+
+# View database logs
+docker-compose logs -f db
+
+# View all logs
+docker-compose logs -f
+```
+
+### Resource Usage
+
+```bash
+# Monitor container resources
+docker stats
+
+# View disk usage
+docker-compose exec app df -h
+```
+
+<Note>
+  For production deployments, consider setting up monitoring with tools like Grafana, Prometheus, or Datadog.
+</Note>
+
+## Updating Deltalytix
+
+To update to the latest version:
+
+<Steps>
+  <Step title="Backup Your Database">
+    Always create a backup before updating:
+    ```bash
+    docker-compose exec db pg_dump -U deltalytix deltalytix_production > backup_pre_update.sql
+    ```
+  </Step>
+  
+  <Step title="Pull Latest Changes">
+    ```bash
+    git pull origin main
+    ```
+  </Step>
+  
+  <Step title="Update Dependencies">
+    ```bash
+    bun install
+    ```
+  </Step>
+  
+  <Step title="Run Migrations">
+    ```bash
+    npx prisma migrate deploy
+    ```
+  </Step>
+  
+  <Step title="Rebuild and Restart">
+    ```bash
+    docker-compose build app
+    docker-compose up -d
+    ```
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Database connection errors">
+    **Error**: `Can't reach database server`
+    
+    **Solutions**:
+    1. Verify PostgreSQL is running:
+       ```bash
+       docker-compose ps db
+       ```
+    2. Check connection string in `.env.local`
+    3. Ensure database port (5432) is not blocked by firewall
+    4. Test connection manually:
+       ```bash
+       psql "postgresql://user:pass@localhost:5432/dbname"
+       ```
+  </Accordion>
+  
+  <Accordion title="Discord OAuth not working">
+    **Error**: `OAuth redirect URI mismatch`
+    
+    **Solutions**:
+    1. Verify redirect URI in Discord Developer Portal matches:
+       - Local: `http://localhost:3000/api/auth/callback`
+       - Production: `https://yourdomain.com/api/auth/callback`
+    2. Check `REDIRECT_URL` in `.env.local`
+    3. Ensure Discord application has correct scopes (`identify`, `email`)
+  </Accordion>
+  
+  <Accordion title="Stripe webhooks failing">
+    **Error**: `Webhook signature verification failed`
+    
+    **Solutions**:
+    1. Verify `STRIPE_WEBHOOK_SECRET` matches your Stripe webhook endpoint
+    2. For local development, use Stripe CLI:
+       ```bash
+       stripe listen --forward-to localhost:3000/api/stripe/webhook
+       ```
+    3. Check that your webhook endpoint is publicly accessible (production)
+    4. Verify selected events in Stripe Dashboard match your handler
+  </Accordion>
+  
+  <Accordion title="AI features not working">
+    **Error**: `OpenAI API key invalid`
+    
+    **Solutions**:
+    1. Verify `OPENAI_API_KEY` starts with `sk-proj-` or `sk-`
+    2. Check API key has sufficient credits
+    3. Test API key directly:
+       ```bash
+       curl https://api.openai.com/v1/models \
+         -H "Authorization: Bearer $OPENAI_API_KEY"
+       ```
+    4. Ensure you're using a valid model (gpt-4 or gpt-3.5-turbo)
+  </Accordion>
+  
+  <Accordion title="Docker build failures">
+    **Error**: Build fails during `bun install` or `next build`
+    
+    **Solutions**:
+    1. Increase Docker memory allocation (Settings → Resources → Memory)
+    2. Clear Docker build cache:
+       ```bash
+       docker-compose build --no-cache
+       ```
+    3. Check for Node.js version compatibility in `Dockerfile.bun`
+    4. Verify all environment variables are set before building
+  </Accordion>
+</AccordionGroup>
+
+## Production Checklist
+
+Before deploying to production:
+
+<Steps>
+  <Step title="Security">
+    - [ ] Use strong, unique passwords for database
+    - [ ] Set secure `ENCRYPTION_KEY` (32+ characters)
+    - [ ] Enable HTTPS with valid SSL certificate
+    - [ ] Configure CORS for your domain only
+    - [ ] Enable Supabase Row Level Security (RLS)
+    - [ ] Set up rate limiting on API routes
+  </Step>
+  
+  <Step title="Environment">
+    - [ ] All environment variables set to production values
+    - [ ] `NODE_ENV=production`
+    - [ ] Production Stripe keys (not test keys)
+    - [ ] Production OpenAI API key with billing set up
+    - [ ] Correct redirect URLs for OAuth providers
+  </Step>
+  
+  <Step title="Database">
+    - [ ] Automated backups configured
+    - [ ] Database connection pooling enabled
+    - [ ] Migrations tested on staging environment
+    - [ ] Database performance monitoring set up
+  </Step>
+  
+  <Step title="Monitoring">
+    - [ ] Error tracking configured (e.g., Sentry)
+    - [ ] Uptime monitoring set up
+    - [ ] Log aggregation configured
+    - [ ] Resource usage alerts enabled
+  </Step>
+  
+  <Step title="Performance">
+    - [ ] CDN configured for static assets
+    - [ ] Image optimization enabled
+    - [ ] Database indexes created
+    - [ ] Caching strategy implemented
+  </Step>
+</Steps>
+
+## Need Help?
+
+<CardGroup cols={2}>
+  <Card title="Discord Community" icon="discord" href="https://discord.gg/a5YVF5Ec2n">
+    Get help from the community and core team
+  </Card>
+  <Card title="GitHub Issues" icon="github" href="https://github.com/hugodemenez/deltalytix/issues">
+    Report bugs or request features
+  </Card>
+  <Card title="Documentation" icon="book">
+    Check other guides for specific features
+  </Card>
+  <Card title="Email Support" icon="envelope">
+    Contact support@deltalytix.com for assistance
+  </Card>
+</CardGroup>

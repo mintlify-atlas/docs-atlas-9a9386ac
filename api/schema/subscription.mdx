@@ -1,0 +1,422 @@
+---
+title: 'Subscription Schemas'
+description: 'Individual, Business, and Team subscription models with billing and status tracking'
+---
+
+## Overview
+
+Deltalytix supports three types of subscriptions:
+
+1. **Subscription** - Individual user subscriptions
+2. **BusinessSubscription** - Subscriptions for business accounts
+3. **TeamSubscription** - Subscriptions for team accounts
+
+All three models share similar fields but are linked to different entity types.
+
+---
+
+## Subscription Model
+
+Individual user subscription with trial support and billing management.
+
+### Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the subscription
+  - **Constraint**: Primary key, unique
+  - **Default**: Auto-generated UUID
+</ParamField>
+
+<ParamField path="email" type="String" required>
+  Email address associated with the subscription
+  - **Constraint**: Unique
+  - **Indexed**: Yes (performance optimization)
+  - Used for billing notifications
+</ParamField>
+
+<ParamField path="plan" type="String" required>
+  Subscription plan identifier
+  - Examples: "PRO", "PREMIUM", "BASIC"
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Timestamp when the subscription was created
+  - **Default**: Current timestamp
+</ParamField>
+
+<ParamField path="userId" type="String" required>
+  ID of the user who owns this subscription
+  - **Constraint**: Unique (one subscription per user)
+  - **Foreign Key**: References `User.id` with cascade delete
+</ParamField>
+
+<ParamField path="endDate" type="DateTime">
+  Subscription end date
+  - `null` for active subscriptions without end date
+  - Set when subscription is cancelled or expires
+</ParamField>
+
+<ParamField path="status" type="String" required>
+  Current subscription status
+  - **Default**: "ACTIVE"
+  - Common values: "ACTIVE", "CANCELLED", "EXPIRED", "PAST_DUE"
+</ParamField>
+
+<ParamField path="trialEndsAt" type="DateTime">
+  Trial period end date
+  - `null` if no trial or trial has ended
+  - Used to determine when billing starts
+</ParamField>
+
+<ParamField path="interval" type="String">
+  Billing interval
+  - Common values: "MONTHLY", "YEARLY"
+</ParamField>
+
+### Indexes
+
+- `email` - Fast lookup by email for billing operations
+
+### Relationships
+
+<ParamField path="user" type="User" required>
+  The user who owns this subscription
+  - **Foreign Key**: `userId` → `User.id`
+  - **Delete Behavior**: Cascade (subscription deleted when user is deleted)
+</ParamField>
+
+### Unique Constraints
+
+- `email` must be unique across all individual subscriptions
+- `userId` must be unique (one subscription per user)
+
+---
+
+## BusinessSubscription Model
+
+Subscription for business accounts with multi-user access.
+
+### Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the business subscription
+  - **Constraint**: Primary key, unique
+  - **Default**: Auto-generated UUID
+</ParamField>
+
+<ParamField path="email" type="String" required>
+  Email address for billing notifications
+  - **Constraint**: Unique
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="plan" type="String" required>
+  Business subscription plan
+  - Examples: "BUSINESS_PRO", "BUSINESS_PREMIUM"
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Timestamp when the subscription was created
+  - **Default**: Current timestamp
+</ParamField>
+
+<ParamField path="userId" type="String" required>
+  ID of the user who owns this subscription
+  - **Constraint**: Unique (one business subscription per user)
+  - **Foreign Key**: References `User.id` with cascade delete
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="businessId" type="String" required>
+  ID of the business this subscription is for
+  - **Constraint**: Unique (one subscription per business)
+  - **Foreign Key**: References `Business.id` with cascade delete
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="endDate" type="DateTime">
+  Subscription end date
+  - `null` for active subscriptions
+</ParamField>
+
+<ParamField path="status" type="String" required>
+  Current subscription status
+  - **Default**: "ACTIVE"
+  - Common values: "ACTIVE", "CANCELLED", "EXPIRED", "PAST_DUE"
+</ParamField>
+
+<ParamField path="trialEndsAt" type="DateTime">
+  Trial period end date
+  - `null` if no trial or trial has ended
+</ParamField>
+
+<ParamField path="interval" type="String">
+  Billing interval
+  - Common values: "MONTHLY", "YEARLY"
+</ParamField>
+
+### Indexes
+
+- `email` - Fast lookup by email
+- `userId` - Filter subscriptions by user
+- `businessId` - Query subscriptions by business
+
+### Relationships
+
+<ParamField path="user" type="User" required>
+  The user who owns this subscription
+  - **Foreign Key**: `userId` → `User.id`
+  - **Delete Behavior**: Cascade
+</ParamField>
+
+<ParamField path="business" type="Business" required>
+  The business this subscription is for
+  - **Foreign Key**: `businessId` → `Business.id`
+  - **Delete Behavior**: Cascade
+</ParamField>
+
+### Unique Constraints
+
+- `email` must be unique across all business subscriptions
+- `userId` must be unique
+- `businessId` must be unique
+
+---
+
+## TeamSubscription Model
+
+Subscription for team accounts enabling collaborative features.
+
+### Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the team subscription
+  - **Constraint**: Primary key, unique
+  - **Default**: Auto-generated UUID
+</ParamField>
+
+<ParamField path="email" type="String" required>
+  Email address for billing notifications
+  - **Constraint**: Unique
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="plan" type="String" required>
+  Team subscription plan
+  - Examples: "TEAM_PRO", "TEAM_PREMIUM"
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Timestamp when the subscription was created
+  - **Default**: Current timestamp
+</ParamField>
+
+<ParamField path="userId" type="String" required>
+  ID of the user who owns this subscription
+  - **Constraint**: Unique (one team subscription per user)
+  - **Foreign Key**: References `User.id` with cascade delete
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="teamId" type="String" required>
+  ID of the team this subscription is for
+  - **Constraint**: Unique (one subscription per team)
+  - **Foreign Key**: References `Team.id` with cascade delete
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="endDate" type="DateTime">
+  Subscription end date
+  - `null` for active subscriptions
+</ParamField>
+
+<ParamField path="status" type="String" required>
+  Current subscription status
+  - **Default**: "ACTIVE"
+  - Common values: "ACTIVE", "CANCELLED", "EXPIRED", "PAST_DUE"
+</ParamField>
+
+<ParamField path="trialEndsAt" type="DateTime">
+  Trial period end date
+  - `null` if no trial or trial has ended
+</ParamField>
+
+<ParamField path="interval" type="String">
+  Billing interval
+  - Common values: "MONTHLY", "YEARLY"
+</ParamField>
+
+### Indexes
+
+- `email` - Fast lookup by email
+- `userId` - Filter subscriptions by user
+- `teamId` - Query subscriptions by team
+
+### Relationships
+
+<ParamField path="user" type="User" required>
+  The user who owns this subscription
+  - **Foreign Key**: `userId` → `User.id`
+  - **Delete Behavior**: Cascade
+</ParamField>
+
+<ParamField path="team" type="Team" required>
+  The team this subscription is for
+  - **Foreign Key**: `teamId` → `Team.id`
+  - **Delete Behavior**: Cascade
+</ParamField>
+
+### Unique Constraints
+
+- `email` must be unique across all team subscriptions
+- `userId` must be unique
+- `teamId` must be unique
+
+---
+
+## SubscriptionFeedback Model
+
+Captures user feedback during subscription lifecycle events (cancellations, renewals).
+
+### Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the feedback
+  - **Constraint**: Primary key
+  - **Default**: Auto-generated UUID
+</ParamField>
+
+<ParamField path="email" type="String" required>
+  Email of the user providing feedback
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="event" type="String" required>
+  Subscription event that triggered feedback
+  - Examples: "CANCELLATION", "DOWNGRADE", "PAUSE"
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Timestamp when the feedback was submitted
+  - **Default**: Current timestamp
+</ParamField>
+
+<ParamField path="cancellationReason" type="String">
+  Reason for cancellation (if applicable)
+  - Optional structured reason code
+</ParamField>
+
+<ParamField path="feedback" type="String">
+  Additional feedback text from the user
+  - Optional free-form feedback
+</ParamField>
+
+### Indexes
+
+- `email` - Group feedback by user email
+
+---
+
+## Related Models
+
+### Team Model
+
+Teams enable collaborative trading analysis and management.
+
+<ParamField path="id" type="String" required>
+  Unique team identifier (UUID)
+</ParamField>
+
+<ParamField path="name" type="String" required>
+  Team name (unique per user)
+</ParamField>
+
+<ParamField path="userId" type="String" required>
+  Team owner's user ID
+</ParamField>
+
+<ParamField path="traderIds" type="String[]" required>
+  Array of trader IDs in the team (default: empty array)
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Team creation timestamp
+</ParamField>
+
+<ParamField path="updatedAt" type="DateTime" required>
+  Last update timestamp (auto-updated)
+</ParamField>
+
+### Business Model
+
+Businesses enable multi-trader management and analytics.
+
+<ParamField path="id" type="String" required>
+  Unique business identifier (UUID)
+</ParamField>
+
+<ParamField path="name" type="String" required>
+  Business name (unique per user)
+</ParamField>
+
+<ParamField path="userId" type="String" required>
+  Business owner's user ID
+</ParamField>
+
+<ParamField path="traderIds" type="String[]" required>
+  Array of trader IDs in the business (default: empty array)
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Business creation timestamp
+</ParamField>
+
+<ParamField path="updatedAt" type="DateTime" required>
+  Last update timestamp (auto-updated)
+</ParamField>
+
+---
+
+## Common Subscription Patterns
+
+### Checking Active Subscription
+
+```typescript
+const activeSubscription = await prisma.subscription.findFirst({
+  where: {
+    userId: 'user_123',
+    status: 'ACTIVE',
+    OR: [
+      { endDate: null },
+      { endDate: { gt: new Date() } }
+    ]
+  }
+});
+```
+
+### Creating Trial Subscription
+
+```typescript
+const subscription = await prisma.subscription.create({
+  data: {
+    email: 'user@example.com',
+    plan: 'PRO',
+    userId: 'user_123',
+    status: 'ACTIVE',
+    interval: 'MONTHLY',
+    trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) // 14 days
+  }
+});
+```
+
+### Cancelling Subscription
+
+```typescript
+const cancelled = await prisma.subscription.update({
+  where: { userId: 'user_123' },
+  data: {
+    status: 'CANCELLED',
+    endDate: new Date()
+  }
+});
+```

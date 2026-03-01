@@ -1,0 +1,257 @@
+---
+title: Environment Variables
+description: Complete reference for all environment variables required to configure Deltalytix
+---
+
+Deltalytix requires several environment variables to be configured for proper operation. Copy `.env.example` to `.env` and configure the following variables:
+
+## Database Configuration
+
+<ParamField path="DATABASE_URL" type="string" required>
+  PostgreSQL connection string with connection pooling enabled. Used by Prisma for database queries through PgBouncer.
+  
+  ```bash
+  DATABASE_URL="postgresql://username:password@host:port/database?pgbouncer=true&connection_limit=1"
+  ```
+  
+  <Warning>
+    Set `connection_limit=1` when using PgBouncer to prevent connection pool exhaustion.
+  </Warning>
+</ParamField>
+
+<ParamField path="DIRECT_URL" type="string" required>
+  Direct PostgreSQL connection string without pooling. Required for Prisma migrations and schema operations.
+  
+  ```bash
+  DIRECT_URL="postgresql://username:password@host:port/database"
+  ```
+</ParamField>
+
+## Authentication
+
+### Supabase
+
+<ParamField path="NEXT_PUBLIC_SUPABASE_URL" type="string" required>
+  Your Supabase project URL. Find this in your Supabase project settings under API.
+  
+  ```bash
+  NEXT_PUBLIC_SUPABASE_URL="https://your-project.supabase.co"
+  ```
+</ParamField>
+
+<ParamField path="NEXT_PUBLIC_SUPABASE_ANON_KEY" type="string" required>
+  Supabase anonymous/public API key. Safe to expose in client-side code.
+  
+  ```bash
+  NEXT_PUBLIC_SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  ```
+</ParamField>
+
+### Discord OAuth
+
+<ParamField path="DISCORD_ID" type="string" required>
+  Discord OAuth application client ID. Create an application at https://discord.com/developers/applications
+  
+  ```bash
+  DISCORD_ID="123456789012345678"
+  ```
+</ParamField>
+
+<ParamField path="DISCORD_SECRET" type="string" required>
+  Discord OAuth application client secret.
+  
+  <Warning>
+    Keep this secret secure. Never commit to version control or expose in client-side code.
+  </Warning>
+  
+  ```bash
+  DISCORD_SECRET="your_discord_secret_here"
+  ```
+</ParamField>
+
+<ParamField path="REDIRECT_URL" type="string" required>
+  OAuth callback URL for Discord authentication. Must match the redirect URI configured in your Discord application.
+  
+  ```bash
+  REDIRECT_URL="http://localhost:3000/api/auth/callback"
+  ```
+  
+  For production, update to your production domain:
+  ```bash
+  REDIRECT_URL="https://yourdomain.com/api/auth/callback"
+  ```
+</ParamField>
+
+## Security
+
+<ParamField path="ENCRYPTION_KEY" type="string" required>
+  Encryption key for sensitive data. Generate a secure random string (minimum 32 characters).
+  
+  <Warning>
+    Use a cryptographically secure random string. Change this key will make existing encrypted data unreadable.
+  </Warning>
+  
+  ```bash
+  # Generate with: openssl rand -base64 32
+  ENCRYPTION_KEY="your_encryption_key_here"
+  ```
+</ParamField>
+
+## Third-Party Services
+
+### OpenAI
+
+<ParamField path="OPENAI_API_KEY" type="string" required>
+  OpenAI API key for AI-powered features (trade analysis, chat support, etc.).
+  
+  ```bash
+  OPENAI_API_KEY="sk-proj-..."
+  ```
+</ParamField>
+
+### Stripe
+
+<ParamField path="NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY" type="string" required>
+  Stripe publishable key. Safe to expose in client-side code.
+  
+  ```bash
+  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
+  ```
+</ParamField>
+
+<ParamField path="STRIPE_SECRET_KEY" type="string" required>
+  Stripe secret key for server-side operations.
+  
+  <Warning>
+    Keep this secret secure. Never expose in client-side code.
+  </Warning>
+  
+  ```bash
+  STRIPE_SECRET_KEY="sk_test_..."
+  ```
+</ParamField>
+
+<ParamField path="STRIPE_WEBHOOK_SECRET" type="string" required>
+  Stripe webhook signing secret for verifying webhook events. Obtain this when creating a webhook endpoint in your Stripe dashboard.
+  
+  ```bash
+  STRIPE_WEBHOOK_SECRET="whsec_..."
+  ```
+  
+  See [Subscriptions Configuration](/configuration/subscriptions#webhook-setup) for webhook setup instructions.
+</ParamField>
+
+### Email Service
+
+<ParamField path="RESEND_API_KEY" type="string" required>
+  Resend API key for transactional emails (welcome emails, notifications, etc.).
+  
+  ```bash
+  RESEND_API_KEY="re_..."
+  ```
+</ParamField>
+
+<ParamField path="SUPPORT_EMAIL" type="string" required>
+  Email address displayed to users for support inquiries.
+  
+  ```bash
+  SUPPORT_EMAIL="support@yourdomain.com"
+  ```
+</ParamField>
+
+<ParamField path="SUPPORT_TEAM_EMAIL" type="string" required>
+  Internal email address where support requests are sent.
+  
+  ```bash
+  SUPPORT_TEAM_EMAIL="support-team@yourdomain.com"
+  ```
+</ParamField>
+
+### GitHub
+
+<ParamField path="GITHUB_TOKEN" type="string" optional>
+  GitHub personal access token for repository access (used for feature voting and issue tracking).
+  
+  ```bash
+  GITHUB_TOKEN="ghp_..."
+  ```
+</ParamField>
+
+## Public Configuration
+
+<ParamField path="NEXT_PUBLIC_DISCORD_INVITATION" type="string" optional>
+  Discord community invitation link displayed in the application.
+  
+  ```bash
+  NEXT_PUBLIC_DISCORD_INVITATION="https://discord.gg/your_invitation_link"
+  ```
+</ParamField>
+
+<ParamField path="NEXT_PUBLIC_REPO_OWNER" type="string" optional>
+  GitHub repository owner/username for feature requests and bug reports.
+  
+  ```bash
+  NEXT_PUBLIC_REPO_OWNER="your_github_username"
+  ```
+</ParamField>
+
+<ParamField path="NEXT_PUBLIC_REPO_NAME" type="string" optional>
+  GitHub repository name for feature requests and bug reports.
+  
+  ```bash
+  NEXT_PUBLIC_REPO_NAME="deltalytix"
+  ```
+</ParamField>
+
+### Tutorial Videos
+
+<ParamField path="NEXT_PUBLIC_RITHMIC_PERFORMANCE_TUTORIAL_VIDEO" type="string" optional>
+  URL for Rithmic performance tutorial video.
+  
+  ```bash
+  NEXT_PUBLIC_RITHMIC_PERFORMANCE_TUTORIAL_VIDEO="https://youtube.com/..."
+  ```
+</ParamField>
+
+<ParamField path="NEXT_PUBLIC_RITHMIC_ORDER_TUTORIAL_VIDEO" type="string" optional>
+  URL for Rithmic order tutorial video.
+  
+  ```bash
+  NEXT_PUBLIC_RITHMIC_ORDER_TUTORIAL_VIDEO="https://youtube.com/..."
+  ```
+</ParamField>
+
+<ParamField path="NEXT_PUBLIC_NINJATRADER_PERFORMANCE_TUTORIAL_VIDEO" type="string" optional>
+  URL for NinjaTrader performance tutorial video.
+  
+  ```bash
+  NEXT_PUBLIC_NINJATRADER_PERFORMANCE_TUTORIAL_VIDEO="https://youtube.com/..."
+  ```
+</ParamField>
+
+## Environment Setup
+
+1. **Copy the example file:**
+   ```bash
+   cp .env.example .env
+   ```
+
+2. **Configure required variables:**
+   Start with database, authentication, and security variables before running the application.
+
+3. **Validate configuration:**
+   ```bash
+   npm run dev
+   ```
+   
+   The application will fail to start if required variables are missing.
+
+<Warning>
+  Never commit `.env` files to version control. Add `.env` to your `.gitignore` file.
+</Warning>
+
+## Next Steps
+
+- [Database Configuration](/configuration/database) - Set up PostgreSQL and run migrations
+- [Authentication Setup](/configuration/authentication) - Configure Supabase Auth and Discord OAuth
+- [Subscription Configuration](/configuration/subscriptions) - Set up Stripe integration and webhooks

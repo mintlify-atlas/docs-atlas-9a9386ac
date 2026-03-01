@@ -1,0 +1,193 @@
+---
+title: 'Trade Schema'
+description: 'Trade model schema with all fields, indexes, and relationships'
+---
+
+## Overview
+
+The `Trade` model stores individual trading records including entry/exit details, P&L, and associated metadata like images, videos, and tags.
+
+## Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the trade
+  - **Constraint**: Primary key, unique
+  - **Default**: Auto-generated UUID
+</ParamField>
+
+<ParamField path="accountNumber" type="String" required>
+  The account number this trade belongs to
+  - **Indexed**: Yes (performance optimization)
+  - Used to group trades by account
+</ParamField>
+
+<ParamField path="quantity" type="Int" required>
+  Number of contracts/shares traded
+  - Must be a positive integer
+</ParamField>
+
+<ParamField path="entryId" type="String">
+  Identifier for the entry order
+  - **Default**: Empty string
+  - Optional field for order tracking
+</ParamField>
+
+<ParamField path="closeId" type="String">
+  Identifier for the closing order
+  - **Default**: Empty string
+  - Optional field for order tracking
+</ParamField>
+
+<ParamField path="instrument" type="String" required>
+  Trading instrument symbol or ticker
+  - Examples: "ES", "NQ", "AAPL"
+</ParamField>
+
+<ParamField path="entryPrice" type="String" required>
+  Price at which the position was entered
+  - Stored as string for precision
+</ParamField>
+
+<ParamField path="closePrice" type="String" required>
+  Price at which the position was closed
+  - Stored as string for precision
+</ParamField>
+
+<ParamField path="entryDate" type="String" required>
+  Date and time when the trade was entered
+  - Stored as string for flexible date formatting
+</ParamField>
+
+<ParamField path="closeDate" type="String" required>
+  Date and time when the trade was closed
+  - Stored as string for flexible date formatting
+</ParamField>
+
+<ParamField path="pnl" type="Float" required>
+  Profit and loss for the trade
+  - Can be positive (profit) or negative (loss)
+</ParamField>
+
+<ParamField path="timeInPosition" type="Float" required>
+  Duration the position was held (in hours or minutes)
+  - **Default**: 0
+</ParamField>
+
+<ParamField path="userId" type="String" required>
+  ID of the user who owns this trade
+  - Links to the User model
+</ParamField>
+
+<ParamField path="side" type="String">
+  Trade direction: "LONG" or "SHORT"
+  - **Default**: Empty string
+</ParamField>
+
+<ParamField path="commission" type="Float" required>
+  Commission fees paid for this trade
+  - **Default**: 0
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Timestamp when the trade record was created
+  - **Default**: Current timestamp
+  - Auto-generated on creation
+</ParamField>
+
+<ParamField path="comment" type="String">
+  User notes or comments about the trade
+  - Optional field for trade journaling
+</ParamField>
+
+<ParamField path="tags" type="String[]" required>
+  Array of tags associated with the trade
+  - **Default**: Empty array
+  - Used for categorization and filtering
+</ParamField>
+
+<ParamField path="imageBase64" type="String">
+  Base64-encoded image of the trade chart
+  - Optional screenshot or chart image
+  - Legacy field (use `images` array for new trades)
+</ParamField>
+
+<ParamField path="videoUrl" type="String">
+  URL to a video recording of the trade
+  - Optional field for video analysis
+</ParamField>
+
+<ParamField path="imageBase64Second" type="String">
+  Base64-encoded secondary image
+  - Optional additional screenshot
+  - Legacy field (use `images` array for new trades)
+</ParamField>
+
+<ParamField path="groupId" type="String">
+  ID of the group this trade belongs to
+  - **Default**: Empty string
+  - **Indexed**: Yes (performance optimization)
+  - Links to account groupings
+</ParamField>
+
+<ParamField path="images" type="String[]" required>
+  Array of image URLs or Base64-encoded images
+  - **Default**: Empty array
+  - Replaces legacy `imageBase64` fields
+</ParamField>
+
+## Indexes
+
+The Trade model has the following indexes for query optimization:
+
+- `accountNumber` - Fast lookup of trades by account
+- `groupId` - Efficient filtering by group
+
+## Relationships
+
+While the Trade model doesn't have explicit foreign key relationships in the schema, it logically relates to:
+
+- **User**: Through the `userId` field
+- **Account**: Through the `accountNumber` field
+- **Group**: Through the `groupId` field
+
+## Database Location
+
+This model is stored in the `public` schema of the PostgreSQL database.
+
+## Usage Examples
+
+### Querying Trades by Account
+
+```typescript
+const trades = await prisma.trade.findMany({
+  where: {
+    accountNumber: '12345'
+  },
+  orderBy: {
+    closeDate: 'desc'
+  }
+});
+```
+
+### Creating a New Trade
+
+```typescript
+const trade = await prisma.trade.create({
+  data: {
+    accountNumber: '12345',
+    quantity: 2,
+    instrument: 'ES',
+    entryPrice: '4500.00',
+    closePrice: '4520.00',
+    entryDate: '2024-01-15T09:30:00Z',
+    closeDate: '2024-01-15T10:45:00Z',
+    pnl: 1000,
+    timeInPosition: 1.25,
+    userId: 'user_123',
+    side: 'LONG',
+    commission: 4.80,
+    tags: ['scalp', 'morning'],
+    comment: 'Clean breakout trade'
+  }
+});
+```

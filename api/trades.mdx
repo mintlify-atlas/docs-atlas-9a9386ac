@@ -1,0 +1,359 @@
+---
+title: 'Trades'
+description: 'Trade CRUD operations including tagging, image management, and bulk operations'
+---
+
+## Overview
+
+The trades module (`server/trades.ts`) provides functions for managing trade data including tags, images, and bulk operations on trades.
+
+---
+
+## Tag Management
+
+### addTagToTrade
+
+Add a tag to a specific trade.
+
+```typescript server/trades.ts:7
+export async function addTagToTrade(
+  tradeId: string,
+  tag: string
+): Promise<Trade>
+```
+
+<ParamField path="tradeId" type="string" required>
+  The ID of the trade to tag
+</ParamField>
+
+<ParamField path="tag" type="string" required>
+  The tag to add (will be trimmed)
+</ParamField>
+
+<ResponseField name="trade" type="Trade">
+  The updated trade object with the new tag
+</ResponseField>
+
+**Example**
+
+```typescript
+import { addTagToTrade } from '@/server/trades'
+
+try {
+  const trade = await addTagToTrade('trade_123', 'scalping')
+  console.log('Tags:', trade.tags) // ['scalping']
+} catch (error) {
+  console.error('Failed to add tag:', error)
+}
+```
+
+---
+
+### removeTagFromTrade
+
+Remove a specific tag from a trade.
+
+```typescript server/trades.ts:37
+export async function removeTagFromTrade(
+  tradeId: string,
+  tagToRemove: string
+): Promise<Trade>
+```
+
+<ParamField path="tradeId" type="string" required>
+  The ID of the trade
+</ParamField>
+
+<ParamField path="tagToRemove" type="string" required>
+  The tag to remove
+</ParamField>
+
+<ResponseField name="trade" type="Trade">
+  The updated trade object without the removed tag
+</ResponseField>
+
+**Example**
+
+```typescript
+import { removeTagFromTrade } from '@/server/trades'
+
+const trade = await removeTagFromTrade('trade_123', 'scalping')
+// Tag 'scalping' is now removed from the trade
+```
+
+---
+
+### deleteTagFromAllTrades
+
+Delete a tag from all trades belonging to the authenticated user.
+
+```typescript server/trades.ts:67
+export async function deleteTagFromAllTrades(
+  tag: string
+): Promise<{ success: boolean }>
+```
+
+<ParamField path="tag" type="string" required>
+  The tag to delete from all user's trades
+</ParamField>
+
+<ResponseField name="success" type="boolean">
+  Whether the operation completed successfully
+</ResponseField>
+
+**Example**
+
+```typescript
+import { deleteTagFromAllTrades } from '@/server/trades'
+
+const result = await deleteTagFromAllTrades('old-strategy')
+if (result.success) {
+  console.log('Tag removed from all trades')
+}
+```
+
+---
+
+### addTagsToTradesForDay
+
+Add multiple tags to all trades on a specific date.
+
+```typescript server/trades.ts:138
+export async function addTagsToTradesForDay(
+  date: string,
+  tags: string[]
+): Promise<{ success: boolean; tradesUpdated: number }>
+```
+
+<ParamField path="date" type="string" required>
+  Date in 'YYYY-MM-DD' format
+</ParamField>
+
+<ParamField path="tags" type="string[]" required>
+  Array of tags to add
+</ParamField>
+
+<ResponseField name="success" type="boolean">
+  Whether the operation completed successfully
+</ResponseField>
+
+<ResponseField name="tradesUpdated" type="number">
+  Number of trades that were updated
+</ResponseField>
+
+**Example**
+
+```typescript
+import { addTagsToTradesForDay } from '@/server/trades'
+
+const result = await addTagsToTradesForDay(
+  '2024-03-15',
+  ['high-volatility', 'news-event']
+)
+
+console.log(`Updated ${result.tradesUpdated} trades`)
+```
+
+<Note>
+  This function finds trades where either the entry date or close date falls on the specified date.
+</Note>
+
+---
+
+## Image Management
+
+### updateTradeImage
+
+Update chart images for one or more trades.
+
+```typescript server/trades.ts:104
+export async function updateTradeImage(
+  tradeIds: string[],
+  imageData: string | null,
+  field: 'imageBase64' | 'imageBase64Second' = 'imageBase64'
+): Promise<Trade[]>
+```
+
+<ParamField path="tradeIds" type="string[]" required>
+  Array of trade IDs to update
+</ParamField>
+
+<ParamField path="imageData" type="string | null" required>
+  Base64 image data or URL (null to remove image)
+</ParamField>
+
+<ParamField path="field" type="string" default="imageBase64">
+  Which image field to update (primary or secondary)
+</ParamField>
+
+<ResponseField name="trades" type="Trade[]">
+  Array of updated trade objects
+</ResponseField>
+
+**Example**
+
+```typescript
+import { updateTradeImage } from '@/server/trades'
+
+// Add primary chart image to multiple trades
+const trades = await updateTradeImage(
+  ['trade_123', 'trade_456'],
+  'data:image/png;base64,iVBORw0KGg...', // Base64 image
+  'imageBase64'
+)
+
+// Add secondary chart image
+await updateTradeImage(
+  ['trade_123'],
+  'https://example.com/chart.png', // URL
+  'imageBase64Second'
+)
+
+// Remove image
+await updateTradeImage(['trade_123'], null)
+```
+
+<Tip>
+  You can update multiple trades at once with the same image, which is useful for grouped trades or multiple positions in the same instrument.
+</Tip>
+
+---
+
+## Trade Filtering by Date
+
+When using `addTagsToTradesForDay`, the function searches for trades in two ways:
+
+1. **Entry Date Match**: Trades that were opened on the specified date
+2. **Close Date Match**: Trades that were closed on the specified date
+
+This ensures that all trades active on a given day are tagged, regardless of when they were opened or closed.
+
+**Example Use Case**
+
+```typescript
+import { addTagsToTradesForDay } from '@/server/trades'
+
+// Tag all trades from a specific trading session
+await addTagsToTradesForDay(
+  '2024-03-15',
+  ['NFP-day', 'high-volatility']
+)
+
+// This will tag:
+// - Trades opened on March 15
+// - Trades closed on March 15
+// - Even if some were opened earlier or closed later
+```
+
+---
+
+## Error Handling
+
+All trade functions include error handling and will throw errors that should be caught:
+
+```typescript
+import { addTagToTrade } from '@/server/trades'
+
+try {
+  await addTagToTrade('invalid_id', 'test')
+} catch (error) {
+  if (error.message === 'Trade not found') {
+    // Handle missing trade
+  } else {
+    // Handle other errors
+  }
+}
+```
+
+---
+
+## Cache Revalidation
+
+All mutation operations automatically revalidate the home page cache:
+
+```typescript
+// After updating trades
+revalidatePath('/')
+```
+
+This ensures the UI reflects changes immediately after operations complete.
+
+---
+
+## Database Cleanup
+
+Functions that perform database operations include cleanup in `finally` blocks:
+
+```typescript
+try {
+  // Database operations
+} catch (error) {
+  console.error('Failed:', error)
+  throw error
+} finally {
+  await prisma.$disconnect()
+}
+```
+
+---
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Use bulk operations when possible">
+    Instead of calling `addTagToTrade` multiple times, use `addTagsToTradesForDay` or `updateTradeImage` with multiple trade IDs for better performance.
+    
+    ```typescript
+    // Good: Single call for multiple trades
+    await updateTradeImage(
+      ['trade_1', 'trade_2', 'trade_3'],
+      imageData
+    )
+    
+    // Avoid: Multiple individual calls
+    // await updateTradeImage(['trade_1'], imageData)
+    // await updateTradeImage(['trade_2'], imageData)
+    // await updateTradeImage(['trade_3'], imageData)
+    ```
+  </Accordion>
+  
+  <Accordion title="Validate trade ownership">
+    While the functions use authenticated user IDs, always verify trades belong to the user before operations:
+    
+    ```typescript
+    const userId = await getUserId()
+    const trade = await prisma.trade.findFirst({
+      where: { id: tradeId, userId }
+    })
+    
+    if (!trade) {
+      throw new Error('Trade not found or access denied')
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Handle tag uniqueness">
+    The `addTagsToTradesForDay` function automatically handles duplicate tags:
+    
+    ```typescript
+    // Creates Set to ensure uniqueness
+    tags: {
+      set: Array.from(new Set([...trade.tags, ...tags]))
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Related Functions
+
+<CardGroup cols={2}>
+  <Card title="Account Management" icon="wallet" href="/api/accounts">
+    Manage trading accounts and calculate metrics
+  </Card>
+  
+  <Card title="Authentication" icon="key" href="/api/authentication">
+    User authentication and session management
+  </Card>
+</CardGroup>

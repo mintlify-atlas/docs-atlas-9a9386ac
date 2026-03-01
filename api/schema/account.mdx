@@ -1,0 +1,384 @@
+---
+title: 'Account & Group Schemas'
+description: 'Account and Group model schemas with fields, relationships, and constraints'
+---
+
+## Account Model
+
+The `Account` model represents trading accounts with comprehensive tracking of prop firm challenges, performance metrics, and payment settings.
+
+### Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the account
+  - **Constraint**: Primary key, unique
+  - **Default**: Auto-generated UUID
+</ParamField>
+
+<ParamField path="number" type="String" required>
+  Account number identifier
+  - **Unique Constraint**: Combination of `number` and `userId` must be unique
+  - **Indexed**: Yes (performance optimization)
+</ParamField>
+
+<ParamField path="propfirm" type="String" required>
+  Name of the proprietary trading firm
+  - **Default**: Empty string
+  - Examples: "TopstepTrader", "Earn2Trade"
+</ParamField>
+
+<ParamField path="drawdownThreshold" type="Float" required>
+  Maximum allowed drawdown for the account
+  - **Default**: 0
+  - Typically a percentage or absolute value
+</ParamField>
+
+<ParamField path="profitTarget" type="Float" required>
+  Profit target required to pass evaluation or get payout
+  - **Default**: 0
+</ParamField>
+
+<ParamField path="isPerformance" type="Boolean" required>
+  Indicates if this is a performance/funded account
+  - **Default**: false
+  - `true` for funded accounts, `false` for evaluation
+</ParamField>
+
+<ParamField path="userId" type="String" required>
+  ID of the user who owns this account
+  - **Foreign Key**: References `User.id` with cascade delete
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Timestamp when the account was created
+  - **Default**: Current timestamp
+</ParamField>
+
+<ParamField path="startingBalance" type="Float" required>
+  Initial balance of the account
+  - **Default**: 0
+</ParamField>
+
+<ParamField path="payoutCount" type="Int" required>
+  Number of payouts received from this account
+  - **Default**: 0
+  - Automatically incremented
+</ParamField>
+
+<ParamField path="trailingDrawdown" type="Boolean" required>
+  Whether the account uses trailing drawdown rules
+  - **Default**: false
+</ParamField>
+
+<ParamField path="trailingStopProfit" type="Float">
+  Profit level at which trailing stop is activated
+  - Optional field
+</ParamField>
+
+<ParamField path="resetDate" type="DateTime">
+  Date when the account was last reset
+  - Used for tracking evaluation resets
+</ParamField>
+
+<ParamField path="consistencyPercentage" type="Float">
+  Required consistency percentage for payouts
+  - **Default**: 30
+  - Typically ranges from 20-40%
+</ParamField>
+
+<ParamField path="groupId" type="String">
+  ID of the group this account belongs to
+  - **Foreign Key**: References `Group.id`
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="accountSize" type="String">
+  Size/tier of the account
+  - Examples: "50K", "100K", "200K"
+</ParamField>
+
+<ParamField path="accountSizeName" type="String">
+  Display name for the account size
+</ParamField>
+
+<ParamField path="activationFees" type="Float">
+  Fees required to activate the account
+</ParamField>
+
+<ParamField path="balanceRequired" type="Float">
+  Minimum balance required to maintain the account
+</ParamField>
+
+<ParamField path="dailyLoss" type="Float">
+  Maximum daily loss limit
+</ParamField>
+
+<ParamField path="evaluation" type="Boolean" required>
+  Whether this account is in evaluation phase
+  - **Default**: true
+</ParamField>
+
+<ParamField path="isRecursively" type="String">
+  Recursive evaluation settings
+</ParamField>
+
+<ParamField path="maxFundedAccounts" type="Int">
+  Maximum number of funded accounts allowed
+</ParamField>
+
+<ParamField path="maxPayout" type="String">
+  Maximum payout amount allowed
+</ParamField>
+
+<ParamField path="minDays" type="Int">
+  Minimum number of days required before payout
+</ParamField>
+
+<ParamField path="minPayout" type="Float">
+  Minimum payout amount
+</ParamField>
+
+<ParamField path="minTradingDaysForPayout" type="Int">
+  Minimum trading days required for payout eligibility
+</ParamField>
+
+<ParamField path="payoutBonus" type="Float">
+  Bonus percentage added to payouts
+</ParamField>
+
+<ParamField path="payoutPolicy" type="String">
+  Description of the payout policy
+</ParamField>
+
+<ParamField path="price" type="Float">
+  Price of the account/challenge
+</ParamField>
+
+<ParamField path="priceWithPromo" type="Float">
+  Promotional price for the account
+</ParamField>
+
+<ParamField path="profitSharing" type="Float">
+  Profit sharing percentage with the firm
+  - Typically 70-90%
+</ParamField>
+
+<ParamField path="rulesDailyLoss" type="String">
+  Description of daily loss rules
+</ParamField>
+
+<ParamField path="tradingNewsAllowed" type="Boolean" required>
+  Whether trading during news events is allowed
+  - **Default**: true
+</ParamField>
+
+<ParamField path="trailing" type="String">
+  Trailing drawdown configuration
+</ParamField>
+
+<ParamField path="autoRenewal" type="Boolean" required>
+  Whether auto-renewal is enabled
+  - **Default**: false
+</ParamField>
+
+<ParamField path="nextPaymentDate" type="DateTime">
+  Date of the next scheduled payment
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="paymentFrequency" type="PaymentFrequency">
+  Frequency of payments
+  - **Enum Values**: MONTHLY, QUARTERLY, BIANNUAL, ANNUAL, CUSTOM
+</ParamField>
+
+<ParamField path="promoPercentage" type="Float">
+  Promotional discount percentage
+</ParamField>
+
+<ParamField path="promoType" type="PromoType">
+  Type of promotion applied
+  - **Enum Values**: DIRECT, PERCENTAGE
+</ParamField>
+
+<ParamField path="renewalNotice" type="Int">
+  Number of days notice before renewal
+</ParamField>
+
+<ParamField path="minPnlToCountAsDay" type="Float">
+  Minimum P&L required for a day to count as a trading day
+</ParamField>
+
+<ParamField path="buffer" type="Float" required>
+  Buffer amount for drawdown calculations
+  - **Default**: 0
+</ParamField>
+
+<ParamField path="considerBuffer" type="Boolean" required>
+  Whether to include buffer in calculations
+  - **Default**: true
+</ParamField>
+
+<ParamField path="shouldConsiderTradesBeforeReset" type="Boolean" required>
+  Whether to consider trades before account reset
+  - **Default**: true
+</ParamField>
+
+### Indexes
+
+- `number` - Fast lookup by account number
+- `groupId` - Efficient filtering by group
+- `nextPaymentDate` - Query optimization for payment processing
+
+### Relationships
+
+<ParamField path="user" type="User" required>
+  The user who owns this account
+  - **Foreign Key**: `userId` → `User.id`
+  - **Delete Behavior**: Cascade (account deleted when user is deleted)
+</ParamField>
+
+<ParamField path="group" type="Group">
+  The group this account belongs to
+  - **Foreign Key**: `groupId` → `Group.id`
+</ParamField>
+
+<ParamField path="payouts" type="Payout[]">
+  All payouts associated with this account
+  - **One-to-Many**: One account can have multiple payouts
+</ParamField>
+
+### Unique Constraints
+
+- Combination of `number` and `userId` must be unique (prevents duplicate accounts per user)
+
+---
+
+## Group Model
+
+The `Group` model allows users to organize multiple accounts into logical groups for easier management.
+
+### Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the group
+  - **Constraint**: Primary key
+  - **Default**: Auto-generated UUID
+</ParamField>
+
+<ParamField path="name" type="String" required>
+  Name of the group
+  - **Unique Constraint**: Combination of `name` and `userId` must be unique
+</ParamField>
+
+<ParamField path="userId" type="String" required>
+  ID of the user who owns this group
+  - **Foreign Key**: References `User.id` with cascade delete
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Timestamp when the group was created
+  - **Default**: Current timestamp
+</ParamField>
+
+<ParamField path="updatedAt" type="DateTime" required>
+  Timestamp when the group was last updated
+  - **Auto-updated**: Updates automatically on modification
+</ParamField>
+
+### Indexes
+
+- `userId` - Fast lookup of groups by user
+
+### Relationships
+
+<ParamField path="user" type="User" required>
+  The user who owns this group
+  - **Foreign Key**: `userId` → `User.id`
+  - **Delete Behavior**: Cascade
+</ParamField>
+
+<ParamField path="accounts" type="Account[]">
+  All accounts in this group
+  - **One-to-Many**: One group can contain multiple accounts
+</ParamField>
+
+### Unique Constraints
+
+- Combination of `name` and `userId` must be unique (prevents duplicate group names per user)
+
+---
+
+## Payout Model
+
+The `Payout` model tracks payout requests and their status for trading accounts.
+
+### Schema Fields
+
+<ParamField path="id" type="String" required>
+  Unique identifier for the payout
+  - **Constraint**: Primary key
+  - **Default**: Auto-generated UUID
+</ParamField>
+
+<ParamField path="amount" type="Float" required>
+  Payout amount
+</ParamField>
+
+<ParamField path="date" type="DateTime" required>
+  Date of the payout
+</ParamField>
+
+<ParamField path="createdAt" type="DateTime" required>
+  Timestamp when the payout was created
+  - **Default**: Current timestamp
+</ParamField>
+
+<ParamField path="status" type="String" required>
+  Current status of the payout
+  - **Default**: "PENDING"
+  - Common values: "PENDING", "APPROVED", "COMPLETED", "REJECTED"
+</ParamField>
+
+<ParamField path="accountNumber" type="String" required>
+  Account number associated with this payout
+  - **Indexed**: Yes
+</ParamField>
+
+<ParamField path="accountId" type="String" required>
+  ID of the account this payout belongs to
+  - **Foreign Key**: References `Account.id` with cascade delete
+</ParamField>
+
+### Indexes
+
+- `accountNumber` - Fast lookup of payouts by account
+
+### Relationships
+
+<ParamField path="account" type="Account" required>
+  The account this payout belongs to
+  - **Foreign Key**: `accountId` → `Account.id`
+  - **Delete Behavior**: Cascade
+</ParamField>
+
+---
+
+## Enums
+
+### PaymentFrequency
+
+Defines how often payments are made:
+
+- `MONTHLY` - Monthly payments
+- `QUARTERLY` - Every 3 months
+- `BIANNUAL` - Twice per year
+- `ANNUAL` - Once per year
+- `CUSTOM` - Custom frequency
+
+### PromoType
+
+Defines the type of promotional discount:
+
+- `DIRECT` - Direct price reduction
+- `PERCENTAGE` - Percentage-based discount

@@ -1,0 +1,153 @@
+---
+title: 'Server Actions Overview'
+description: 'Introduction to Deltalytix Next.js server actions and authentication requirements'
+---
+
+## Overview
+
+Deltalytix uses Next.js Server Actions for all backend operations. Server actions provide a secure, type-safe way to perform server-side operations directly from client components without the need for separate API routes.
+
+## What are Server Actions?
+
+Server Actions are asynchronous functions that execute on the server. They are defined in files marked with the `'use server'` directive and can be called directly from client components.
+
+### Key Benefits
+
+- **Type Safety**: Full TypeScript support with automatic type inference
+- **Security**: Server-only code that never exposes sensitive logic to the client
+- **Simplicity**: No need to create separate API routes
+- **Performance**: Optimized for minimal payload size
+
+## Authentication
+
+All server actions in Deltalytix require user authentication. The authentication system is built on:
+
+- **Supabase Auth**: For user authentication and session management
+- **Prisma**: For database operations and user data management
+- **Middleware**: Optimized authentication checks that inject user data into headers
+
+### Authentication Flow
+
+1. User authenticates via Supabase (OAuth, email/password, or magic link)
+2. Session is established and stored in cookies
+3. Middleware validates session and injects user ID/email into request headers
+4. Server actions use `getUserId()` or `getUserEmail()` to access authenticated user data
+
+```typescript
+import { getUserId } from '@/server/auth'
+
+export async function myServerAction() {
+  const userId = await getUserId() // Throws if not authenticated
+  // Perform authenticated operation
+}
+```
+
+## Error Handling
+
+Server actions use try-catch blocks and throw meaningful errors:
+
+```typescript
+try {
+  // Perform operation
+} catch (error) {
+  console.error('Operation failed:', error)
+  throw error
+}
+```
+
+## Available Server Action Groups
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/api/authentication">
+    User authentication, sign-in, sign-up, and identity management
+  </Card>
+  
+  <Card title="Trades" icon="chart-line" href="/api/trades">
+    Trade CRUD operations, tagging, and image management
+  </Card>
+  
+  <Card title="Accounts" icon="wallet" href="/api/accounts">
+    Account management, metrics calculation, and payout tracking
+  </Card>
+  
+  <Card title="Subscriptions" icon="credit-card" href="/api/subscriptions">
+    Subscription management and billing operations
+  </Card>
+</CardGroup>
+
+## Cache Revalidation
+
+Many server actions trigger cache revalidation to ensure UI updates:
+
+```typescript
+import { revalidatePath, revalidateTag } from 'next/cache'
+
+// Revalidate specific path
+revalidatePath('/')
+
+// Revalidate by tag
+revalidateTag(`trades-${userId}`)
+```
+
+## Database Connection
+
+Server actions use Prisma with PostgreSQL adapter for optimal performance:
+
+```typescript
+import { prisma } from '@/lib/prisma'
+
+const users = await prisma.user.findMany()
+```
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Always validate user permissions">
+    Every server action should verify the user has permission to perform the operation.
+    
+    ```typescript
+    const userId = await getUserId()
+    const account = await prisma.account.findFirst({
+      where: { id: accountId, userId }
+    })
+    if (!account) throw new Error('Account not found')
+    ```
+  </Accordion>
+  
+  <Accordion title="Handle errors gracefully">
+    Provide meaningful error messages and log errors for debugging.
+    
+    ```typescript
+    try {
+      // Operation
+    } catch (error) {
+      console.error('Context:', error)
+      throw new Error('User-friendly message')
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Disconnect Prisma when done">
+    For operations in try-catch blocks, use finally to ensure cleanup.
+    
+    ```typescript
+    try {
+      // Database operations
+    } finally {
+      await prisma.$disconnect()
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication Functions" icon="user-shield" href="/api/authentication">
+    Learn about sign-in, sign-up, and user management
+  </Card>
+  
+  <Card title="Trade Operations" icon="exchange" href="/api/trades">
+    Explore trade management functions
+  </Card>
+</CardGroup>

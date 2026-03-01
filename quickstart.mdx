@@ -1,80 +1,265 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get up and running with Deltalytix in minutes. Sign up, connect your broker, and start analyzing your trades.
+icon: rocket
 ---
 
-## Get started in three steps
+Get started with Deltalytix by creating an account, connecting your trading data, and exploring your first analytics dashboard.
 
-Get your documentation site running locally and make your first customization.
+## Create your account
 
-### Step 1: Set up your local environment
+<Steps>
+  <Step title="Sign up">
+    Visit [Deltalytix](https://deltalytix.app) and create an account using Discord OAuth or email authentication.
+  </Step>
+  
+  <Step title="Choose your plan">
+    Select a subscription plan that fits your needs:
+    - **Free Trial**: Test all features for 14 days
+    - **Individual**: For solo traders ($19/month)
+    - **Team**: For trading groups and prop firms (starting at $49/month)
+  </Step>
+  
+  <Step title="Complete onboarding">
+    Follow the setup wizard to configure your timezone and preferences.
+  </Step>
+</Steps>
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+## Connect your trading data
+
+Choose the method that works best for your broker:
+
+<Tabs>
+  <Tab title="Tradovate (Recommended)">
+    Connect your Tradovate account for automatic real-time synchronization:
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    <Steps>
+      <Step title="Navigate to Data Import">
+        Go to **Dashboard** → **Import** → **Tradovate**
+      </Step>
+      
+      <Step title="Authorize connection">
+        Click **Connect Tradovate** and log in with your Tradovate credentials
+      </Step>
+      
+      <Step title="Configure sync">
+        - Select accounts to sync
+        - Choose sync frequency (hourly recommended)
+        - Enable automatic commission calculations
+      </Step>
+      
+      <Step title="Verify import">
+        Your trades will appear in the dashboard within minutes
+      </Step>
+    </Steps>
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+    <Info>
+      Tradovate sync supports both live and demo accounts. Historical data is imported automatically.
+    </Info>
+  </Tab>
+  
+  <Tab title="Rithmic">
+    Connect via the Rithmic API for automated synchronization:
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    <Steps>
+      <Step title="Get credentials">
+        Obtain your Rithmic API credentials from your broker (AMP, TopStep, etc.)
+      </Step>
+      
+      <Step title="Configure connection">
+        Go to **Dashboard** → **Import** → **Rithmic** and enter:
+        - System name
+        - User ID
+        - Password
+        - Connection server
+      </Step>
+      
+      <Step title="Enable sync">
+        - Set sync schedule (hourly recommended)
+        - Test connection
+        - Start synchronization
+      </Step>
+    </Steps>
+    
+    <Warning>
+      Credentials are encrypted at rest. Never share your API credentials with anyone.
+    </Warning>
+  </Tab>
+  
+  <Tab title="CSV Import">
+    Import trades from any broker using AI-powered field mapping:
+    
+    <Steps>
+      <Step title="Export trades">
+        Export your trade history as CSV from your broker platform
+      </Step>
+      
+      <Step title="Upload file">
+        Go to **Dashboard** → **Import** → **CSV Upload**
+      </Step>
+      
+      <Step title="AI mapping">
+        - Deltalytix automatically detects columns
+        - Review and confirm field mappings
+        - Adjust any incorrect mappings
+      </Step>
+      
+      <Step title="Import trades">
+        Click **Import** to process your trades
+      </Step>
+    </Steps>
+    
+    <Tip>
+      The AI learns your broker's format. Subsequent imports will be even faster!
+    </Tip>
+  </Tab>
+  
+  <Tab title="Manual Entry">
+    Add trades manually for complete control:
+    
+    <Steps>
+      <Step title="Open trade form">
+        Click **Add Trade** in the dashboard
+      </Step>
+      
+      <Step title="Enter details">
+        Fill in:
+        - Instrument (e.g., ES, NQ, CL)
+        - Entry and exit prices
+        - Quantity and side (long/short)
+        - Entry and exit timestamps
+      </Step>
+      
+      <Step title="Auto-calculate">
+        Commission is calculated automatically based on your historical data
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+## Explore your dashboard
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+Once your trades are imported, explore the powerful analytics:
 
-### Step 3: Go live
+<CardGroup cols={2}>
+  <Card title="Performance metrics" icon="chart-line" href="/features/analytics">
+    View win rate, profit factor, average P&L, and more
+  </Card>
+  
+  <Card title="Equity curve" icon="chart-area" href="/features/analytics#equity-curve">
+    Track your account balance over time with drawdown analysis
+  </Card>
+  
+  <Card title="Pattern recognition" icon="sparkles" href="/features/ai-insights">
+    AI identifies winning patterns and areas for improvement
+  </Card>
+  
+  <Card title="Trade journal" icon="book" href="/features/trade-journal">
+    Document trades with notes, images, and tags
+  </Card>
+</CardGroup>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+## Customize your layout
+
+<Steps>
+  <Step title="Add widgets">
+    Click **+ Add Widget** to choose from 25+ available widgets:
+    - Charts (equity, P&L, volume)
+    - Statistics (win rate, profit factor, sharpe ratio)
+    - Tables (recent trades, top instruments)
+    - AI tools (chat assistant, pattern detector)
+  </Step>
+  
+  <Step title="Arrange layout">
+    Drag and drop widgets to create your ideal layout. Resize by dragging corners.
+  </Step>
+  
+  <Step title="Save layouts">
+    Create multiple layouts for different analysis needs (daily review, monthly summary, etc.)
+  </Step>
+</Steps>
+
+<Tip>
+  Use the **Default Layouts** menu to quickly switch between desktop and mobile optimized views.
+</Tip>
+
+## Use AI insights
+
+<Steps>
+  <Step title="Open AI chat">
+    Click the AI widget or press `Ctrl/Cmd + K`
+  </Step>
+  
+  <Step title="Ask questions">
+    Try these examples:
+    - "What's my win rate on Mondays vs Fridays?"
+    - "Show me my largest losing trades this month"
+    - "Analyze my performance during the first hour of trading"
+  </Step>
+  
+  <Step title="Get recommendations">
+    The AI Trading Coach provides actionable insights based on your data
+  </Step>
+</Steps>
+
+<Info>
+  AI features require an OpenAI API key. See [AI Insights](/features/ai-insights) for setup instructions.
+</Info>
+
+## Configure accounts
+
+For prop firm traders or those managing multiple accounts:
+
+<Steps>
+  <Step title="Create account groups">
+    Go to **Settings** → **Accounts** → **Add Account**
+  </Step>
+  
+  <Step title="Set parameters">
+    Configure for each account:
+    - Starting balance
+    - Profit target
+    - Maximum drawdown
+    - Reset dates
+  </Step>
+  
+  <Step title="Link prop firm">
+    Select from built-in prop firms (FTMO, TopStep, Apex, etc.) or create custom
+  </Step>
+  
+  <Step title="Track progress">
+    Dashboard shows progress toward targets and drawdown limits
+  </Step>
+</Steps>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Connect brokers" icon="link" href="/integrations/overview">
+    Set up automatic synchronization with your broker
+  </Card>
+  
+  <Card title="Core features" icon="star" href="/features/dashboard">
+    Explore all dashboard features and widgets
+  </Card>
+  
+  <Card title="Team collaboration" icon="users" href="/features/teams">
+    Invite team members and view combined analytics
+  </Card>
+  
+  <Card title="API reference" icon="code" href="/api/overview">
+    Integrate with external tools and automations
+  </Card>
 </CardGroup>
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+## Need help?
+
+<CardGroup cols={2}>
+  <Card title="Join Discord" icon="discord" href="https://discord.gg/a5YVF5Ec2n">
+    Get help from the community and core team
+  </Card>
+  
+  <Card title="GitHub Issues" icon="github" href="https://github.com/hugodemenez/deltalytix/issues">
+    Report bugs or request features
+  </Card>
+</CardGroup>

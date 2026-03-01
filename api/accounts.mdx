@@ -1,0 +1,693 @@
+---
+title: 'Accounts'
+description: 'Account management, metrics calculation, payout tracking, and account operations'
+---
+
+## Overview
+
+The accounts module (`server/accounts.ts`) provides comprehensive account management including CRUD operations, metrics calculation, payouts, and bulk operations on accounts and instruments.
+
+---
+
+## Account Operations
+
+### setupAccountAction
+
+Create or update a trading account with full configuration.
+
+```typescript server/accounts.ts:218
+export async function setupAccountAction(
+  account: Account
+): Promise<Account>
+```
+
+<ParamField path="account" type="Account" required>
+  Account object with configuration. Can include:
+  - `number`: Account number (required)
+  - `propfirm`: Prop firm name
+  - `startingBalance`: Initial balance
+  - `drawdownThreshold`: Max allowed drawdown
+  - `profitTarget`: Target profit
+  - `isPerformance`: Whether this is a performance account
+  - `groupId`: Optional group assignment
+  - `considerBuffer`: Whether to consider buffer in calculations
+</ParamField>
+
+<ResponseField name="account" type="Account">
+  The saved account with payouts and group relations loaded
+</ResponseField>
+
+**Example**
+
+```typescript
+import { setupAccountAction } from '@/server/accounts'
+
+const account = await setupAccountAction({
+  number: 'PROP-12345',
+  propfirm: 'FTMO',
+  startingBalance: 100000,
+  drawdownThreshold: 10000,
+  profitTarget: 10000,
+  isPerformance: false,
+  considerBuffer: true
+})
+
+console.log('Account created:', account.number)
+```
+
+<Info>
+  If an account with the same number already exists for the user, it will be updated instead of creating a duplicate.
+</Info>
+
+---
+
+### createAccountAction
+
+Create a minimal account with just an account number.
+
+```typescript server/accounts.ts:520
+export async function createAccountAction(
+  accountNumber: string
+): Promise<Account>
+```
+
+<ParamField path="accountNumber" type="string" required>
+  The account number
+</ParamField>
+
+<ResponseField name="account" type="Account">
+  The created account with default values
+</ResponseField>
+
+**Example**
+
+```typescript
+import { createAccountAction } from '@/server/accounts'
+
+const account = await createAccountAction('PROP-67890')
+// Account created with default values:
+// - propfirm: ''
+// - drawdownThreshold: 0
+// - profitTarget: 0
+// - isPerformance: false
+// - payoutCount: 0
+```
+
+---
+
+### getAccountsAction
+
+Retrieve all accounts for the authenticated user.
+
+```typescript server/accounts.ts:347
+export async function getAccountsAction(): Promise<Account[]>
+```
+
+<ResponseField name="accounts" type="Account[]">
+  Array of accounts with payouts included
+</ResponseField>
+
+**Example**
+
+```typescript
+import { getAccountsAction } from '@/server/accounts'
+
+const accounts = await getAccountsAction()
+
+accounts.forEach(account => {
+  console.log(`${account.number}: ${account.propfirm}`)
+  console.log(`Payouts: ${account.payouts.length}`)
+})
+```
+
+---
+
+### deleteAccountAction
+
+Delete a trading account.
+
+```typescript server/accounts.ts:335
+export async function deleteAccountAction(
+  account: Account
+): Promise<void>
+```
+
+<ParamField path="account" type="Account" required>
+  The account object to delete
+</ParamField>
+
+**Example**
+
+```typescript
+import { deleteAccountAction } from '@/server/accounts'
+
+await deleteAccountAction(account)
+// Account and associated data deleted
+```
+
+<Warning>
+  Deleting an account does NOT automatically delete associated trades. Use `removeAccountFromTradesAction` or `removeAccountsFromTradesAction` to delete trades.
+</Warning>
+
+---
+
+### renameAccountAction
+
+Rename an account number (updates account, trades, and payouts).
+
+```typescript server/accounts.ts:133
+export async function renameAccountAction(
+  oldAccountNumber: string,
+  newAccountNumber: string
+): Promise<void>
+```
+
+<ParamField path="oldAccountNumber" type="string" required>
+  Current account number
+</ParamField>
+
+<ParamField path="newAccountNumber" type="string" required>
+  New account number
+</ParamField>
+
+**Example**
+
+```typescript
+import { renameAccountAction } from '@/server/accounts'
+
+try {
+  await renameAccountAction('OLD-123', 'NEW-456')
+  // Account number updated everywhere:
+  // - Account table
+  // - All trades
+  // - All payouts
+} catch (error) {
+  if (error.message.includes('already have an account')) {
+    console.error('New account number already in use')
+  }
+}
+```
+
+<Info>
+  This operation uses a database transaction to ensure all updates succeed together or all fail.
+</Info>
+
+---
+
+## Trade Operations
+
+### fetchGroupedTradesAction
+
+Fetch all trades for a user, grouped by account and instrument.
+
+```typescript server/accounts.ts:32
+export async function fetchGroupedTradesAction(
+  userId: string
+): Promise<FetchTradesResult>
+```
+
+<ParamField path="userId" type="string" required>
+  The user ID to fetch trades for
+</ParamField>
+
+<ResponseField name="groupedTrades" type="Record<string, Record<string, Trade[]>>">
+  Trades grouped by account number, then by instrument
+</ResponseField>
+
+<ResponseField name="flattenedTrades" type="Trade[]">
+  All trades in a flat array
+</ResponseField>
+
+**Example**
+
+```typescript
+import { fetchGroupedTradesAction } from '@/server/accounts'
+
+const { groupedTrades, flattenedTrades } = await fetchGroupedTradesAction(userId)
+
+// Access trades by account and instrument
+const esTradesInAccount1 = groupedTrades['PROP-123']['ES']
+
+// Or work with all trades
+console.log(`Total trades: ${flattenedTrades.length}`)
+```
+
+---
+
+### removeAccountFromTradesAction
+
+Delete all trades and the account for a specific account number.
+
+```typescript server/accounts.ts:78
+export async function removeAccountFromTradesAction(
+  accountNumber: string
+): Promise<void>
+```
+
+<ParamField path="accountNumber" type="string" required>
+  The account number to remove
+</ParamField>
+
+**Example**
+
+```typescript
+import { removeAccountFromTradesAction } from '@/server/accounts'
+
+await removeAccountFromTradesAction('PROP-123')
+// All trades and the account deleted
+```
+
+---
+
+### removeAccountsFromTradesAction
+
+Delete multiple accounts and their trades in one operation.
+
+```typescript server/accounts.ts:60
+export async function removeAccountsFromTradesAction(
+  accountNumbers: string[]
+): Promise<void>
+```
+
+<ParamField path="accountNumbers" type="string[]" required>
+  Array of account numbers to remove
+</ParamField>
+
+**Example**
+
+```typescript
+import { removeAccountsFromTradesAction } from '@/server/accounts'
+
+await removeAccountsFromTradesAction(['PROP-123', 'PROP-456'])
+// All specified accounts and trades deleted
+```
+
+---
+
+### deleteTradesByIdsAction
+
+Delete specific trades by their IDs.
+
+```typescript server/accounts.ts:205
+export async function deleteTradesByIdsAction(
+  tradeIds: string[]
+): Promise<void>
+```
+
+<ParamField path="tradeIds" type="string[]" required>
+  Array of trade IDs to delete
+</ParamField>
+
+**Example**
+
+```typescript
+import { deleteTradesByIdsAction } from '@/server/accounts'
+
+await deleteTradesByIdsAction(['trade_123', 'trade_456', 'trade_789'])
+```
+
+---
+
+## Instrument Operations
+
+### deleteInstrumentGroupAction
+
+Delete all trades for a specific instrument in an account.
+
+```typescript server/accounts.ts:90
+export async function deleteInstrumentGroupAction(
+  accountNumber: string,
+  instrumentGroup: string,
+  userId: string
+): Promise<void>
+```
+
+<ParamField path="accountNumber" type="string" required>
+  The account number
+</ParamField>
+
+<ParamField path="instrumentGroup" type="string" required>
+  Instrument prefix (e.g., 'ES', 'NQ')
+</ParamField>
+
+<ParamField path="userId" type="string" required>
+  User ID for verification
+</ParamField>
+
+**Example**
+
+```typescript
+import { deleteInstrumentGroupAction } from '@/server/accounts'
+
+// Delete all ES futures trades
+await deleteInstrumentGroupAction('PROP-123', 'ES', userId)
+```
+
+<Note>
+  Uses `startsWith` matching, so 'ES' will match 'ES', 'ESH24', 'ESM24', etc.
+</Note>
+
+---
+
+### renameInstrumentAction
+
+Rename an instrument across all trades in an account.
+
+```typescript server/accounts.ts:470
+export async function renameInstrumentAction(
+  accountNumber: string,
+  oldInstrumentName: string,
+  newInstrumentName: string
+): Promise<void>
+```
+
+<ParamField path="accountNumber" type="string" required>
+  The account number
+</ParamField>
+
+<ParamField path="oldInstrumentName" type="string" required>
+  Current instrument name
+</ParamField>
+
+<ParamField path="newInstrumentName" type="string" required>
+  New instrument name
+</ParamField>
+
+**Example**
+
+```typescript
+import { renameInstrumentAction } from '@/server/accounts'
+
+// Rename ES to NQ for all trades
+await renameInstrumentAction('PROP-123', 'ES', 'NQ')
+```
+
+---
+
+### updateCommissionForGroupAction
+
+Update commission for all trades in an instrument group.
+
+```typescript server/accounts.ts:106
+export async function updateCommissionForGroupAction(
+  accountNumber: string,
+  instrumentGroup: string,
+  newCommission: number
+): Promise<void>
+```
+
+<ParamField path="accountNumber" type="string" required>
+  The account number
+</ParamField>
+
+<ParamField path="instrumentGroup" type="string" required>
+  Instrument prefix
+</ParamField>
+
+<ParamField path="newCommission" type="number" required>
+  Commission per contract
+</ParamField>
+
+**Example**
+
+```typescript
+import { updateCommissionForGroupAction } from '@/server/accounts'
+
+// Update ES commission to $2.50 per contract
+await updateCommissionForGroupAction('PROP-123', 'ES', 2.50)
+// Each trade's commission = 2.50 * quantity
+```
+
+<Info>
+  Commission is automatically calculated as: `newCommission × trade.quantity`
+</Info>
+
+---
+
+## Metrics Calculation
+
+### calculateAccountBalanceAction
+
+Calculate current balance for accounts based on trades and starting balance.
+
+```typescript server/accounts.ts:546
+export async function calculateAccountBalanceAction(
+  accounts: Account[],
+  processedTrades?: Trade[]
+): Promise<Account[]>
+```
+
+<ParamField path="accounts" type="Account[]" required>
+  Array of accounts to calculate balance for
+</ParamField>
+
+<ParamField path="processedTrades" type="Trade[]">
+  Optional pre-fetched trades (improves performance)
+</ParamField>
+
+<ResponseField name="accounts" type="Account[]">
+  Accounts with `balanceToDate` property populated
+</ResponseField>
+
+**Example**
+
+```typescript
+import { calculateAccountBalanceAction, getAccountsAction } from '@/server/accounts'
+
+const accounts = await getAccountsAction()
+const accountsWithBalance = await calculateAccountBalanceAction(accounts)
+
+accountsWithBalance.forEach(account => {
+  console.log(`${account.number}: $${account.balanceToDate}`)
+})
+```
+
+**Balance Calculation**:
+```
+balance = startingBalance + (sum of trade PnL - sum of commissions)
+```
+
+---
+
+### calculateAccountMetricsAction
+
+Calculate comprehensive metrics including consistency, trading days, and daily performance.
+
+```typescript server/accounts.ts:636
+export async function calculateAccountMetricsAction(
+  accounts: Account[]
+): Promise<Account[]>
+```
+
+<ParamField path="accounts" type="Account[]" required>
+  Array of accounts to calculate metrics for
+</ParamField>
+
+<ResponseField name="accounts" type="Account[]">
+  Accounts with `metrics` and `dailyMetrics` properties populated
+</ResponseField>
+
+**Example**
+
+```typescript
+import { calculateAccountMetricsAction } from '@/server/accounts'
+
+const accountsWithMetrics = await calculateAccountMetricsAction(accounts)
+
+accountsWithMetrics.forEach(account => {
+  console.log(`Account: ${account.number}`)
+  console.log(`Win Rate: ${account.metrics.winRate}%`)
+  console.log(`Consistency: ${account.metrics.consistency}%`)
+  console.log(`Avg Win: $${account.metrics.avgWin}`)
+  console.log(`Trading Days: ${account.metrics.tradingDays}`)
+  
+  // Daily metrics available
+  account.dailyMetrics.forEach(day => {
+    console.log(`${day.date}: $${day.pnl}`)
+  })
+})
+```
+
+**Computed Metrics**:
+- Win rate and loss rate
+- Average win and average loss
+- Profit factor
+- Consistency score
+- Trading days count
+- Daily PnL breakdown
+
+<Info>
+  This function fetches trades internally for optimal performance and uses shared computation logic with the client.
+</Info>
+
+---
+
+## Payout Management
+
+### savePayoutAction
+
+Create or update a payout record.
+
+```typescript server/accounts.ts:378
+export async function savePayoutAction(
+  payout: Payout
+): Promise<Payout>
+```
+
+<ParamField path="payout" type="Payout" required>
+  Payout object with:
+  - `id`: Unique ID (generated if creating new)
+  - `accountNumber`: Associated account
+  - `amount`: Payout amount
+  - `date`: Payout date
+  - `status`: Payout status
+</ParamField>
+
+<ResponseField name="payout" type="Payout">
+  The saved payout record
+</ResponseField>
+
+**Example**
+
+```typescript
+import { savePayoutAction } from '@/server/accounts'
+
+const payout = await savePayoutAction({
+  id: crypto.randomUUID(),
+  accountNumber: 'PROP-123',
+  amount: 5000,
+  date: new Date('2024-03-15'),
+  status: 'PENDING'
+})
+
+console.log('Payout created:', payout.id)
+```
+
+---
+
+### deletePayoutAction
+
+Delete a payout and decrement the account's payout count.
+
+```typescript server/accounts.ts:430
+export async function deletePayoutAction(
+  payoutId: string
+): Promise<boolean>
+```
+
+<ParamField path="payoutId" type="string" required>
+  The payout ID to delete
+</ParamField>
+
+<ResponseField name="success" type="boolean">
+  Whether deletion was successful
+</ResponseField>
+
+**Example**
+
+```typescript
+import { deletePayoutAction } from '@/server/accounts'
+
+try {
+  await deletePayoutAction('payout_123')
+  console.log('Payout deleted')
+} catch (error) {
+  console.error('Failed to delete payout:', error)
+}
+```
+
+---
+
+## Account Reset
+
+### checkAndResetAccountsAction
+
+Check for accounts with reset dates and reset them if the date has passed.
+
+```typescript server/accounts.ts:495
+export async function checkAndResetAccountsAction(): Promise<void>
+```
+
+**Example**
+
+```typescript
+import { checkAndResetAccountsAction } from '@/server/accounts'
+
+// Run daily (e.g., in a cron job)
+await checkAndResetAccountsAction()
+// Accounts with resetDate <= today will have resetDate cleared
+```
+
+<Note>
+  This should be called periodically (e.g., daily cron job) to automatically reset accounts.
+</Note>
+
+---
+
+## Cache Management
+
+Account operations automatically update relevant cache tags:
+
+```typescript
+updateTag(`trades-${userId}`)      // Trade data changed
+updateTag(`user-data-${userId}`)   // Account data changed
+```
+
+This ensures the UI stays synchronized with database changes.
+
+---
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Use transactions for related updates">
+    When updating multiple related records, use Prisma transactions:
+    
+    ```typescript
+    await prisma.$transaction(async (tx) => {
+      await tx.account.update({ ... })
+      await tx.trade.updateMany({ ... })
+      await tx.payout.updateMany({ ... })
+    })
+    ```
+  </Accordion>
+  
+  <Accordion title="Calculate metrics efficiently">
+    Pass pre-fetched trades to `calculateAccountBalanceAction` to avoid redundant queries:
+    
+    ```typescript
+    const trades = await fetchGroupedTradesAction(userId)
+    const accountsWithBalance = await calculateAccountBalanceAction(
+      accounts,
+      trades.flattenedTrades
+    )
+    ```
+  </Accordion>
+  
+  <Accordion title="Verify account ownership">
+    Always include userId in queries to prevent unauthorized access:
+    
+    ```typescript
+    const account = await prisma.account.findFirst({
+      where: {
+        id: accountId,
+        userId: await getUserId() // Always verify ownership
+      }
+    })
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Related Functions
+
+<CardGroup cols={2}>
+  <Card title="Trade Operations" icon="chart-line" href="/api/trades">
+    Manage trades, tags, and images
+  </Card>
+  
+  <Card title="Subscriptions" icon="credit-card" href="/api/subscriptions">
+    Manage user subscriptions and billing
+  </Card>
+</CardGroup>
